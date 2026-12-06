@@ -11,7 +11,8 @@ permissions:
 jobs:
   test:
     name: Tests
-    runs-on: ubuntu-latest
+    # Pinned: Playwright 1.56.1 can't install its browser on Ubuntu 26.04 (ubuntu-latest).
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

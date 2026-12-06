@@ -13,6 +13,19 @@ The colours are already tokens at the top of `app.css`; the light set goes
 beside the dark one under `data-theme` / `prefers-color-scheme`, and the
 `theme-color` meta tag follows the choice.
 
+## Focus sessions (pomodoro)
+
+Not to be implemented until asked. Pomodoro-like mechanics for actually
+doing the day's tasks: start a timed work session on a task from Draft the
+day (25 minutes by default), then a short break (5 minutes), with a longer
+break after every four sessions. A running session shows a countdown, can
+be paused or abandoned, and finishing the task during it marks it done as
+today. In the house's wording, perhaps a candle or lamp burning down while
+you work. To decide when it is built: the lengths (fixed or set in the
+app), whether finished sessions are saved (a new `sessions` collection,
+which must not break existing backups) and shown on The ledger, and a sound
+or notification when time is up (the screen may be off on the phone).
+
 ## Firebase
 
 1. **Hosting**: this app's `dist/` on its own Firebase Hosting site, so the

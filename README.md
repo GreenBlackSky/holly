@@ -45,13 +45,20 @@ npm run icons      re-draw the PNG icons after changing public/icon.svg
 `npm run build` writes `dist/` — plain files, the whole app. Uploading that
 folder anywhere that serves https makes it installable on Android: open the
 address in Chrome, then _Add to Home screen_. It then runs full-screen and
-works offline. With Firebase Hosting, once the project exists:
+works offline.
+
+The app is on Firebase Hosting (`firebase.json`, `.firebaserc`), deployed by
+GitHub Actions (`.github/workflows/`): the tests run on every push, each pull
+request gets a preview site, and pushing a version tag from an up-to-date
+`main` deploys the live site:
 
 ```
-npx firebase login
-npx firebase init hosting      public directory: dist, single-page app: yes
-npm run build && npx firebase deploy
+git tag v1.0.0
+git push origin v1.0.0
 ```
+
+To deploy by hand instead: `npx firebase login`, then
+`npm run build && npx firebase deploy`.
 
 ## What's where
 

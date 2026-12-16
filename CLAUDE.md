@@ -93,8 +93,11 @@ number[] (ms), created}`. `unit 'y'` means _times_ a year. Old category
 
 ## Project notes
 
-- Target is an Android phone: an installable PWA, later Firebase Hosting.
-  Firebase is deliberately not implemented yet — only a stub.
+- Target is an Android phone: an installable PWA, served from Firebase
+  Hosting (site `holly-gbs`; CI in `.github/workflows/` tests every push,
+  previews pull requests, deploys the live site on `v*` tags). The
+  Firestore database is deliberately not implemented yet — only a stub.
+- Always dark: there is no light mode, and none is planned.
 
 
 ## Commands (in this folder; install happens in the workspace root)
@@ -136,11 +139,14 @@ npm run icons      PNG icons from public/icon.svg
 Tests: `tests/smoke.spec.ts` with made-up data in `tests/sample-backup.json`
 (not real data). `tests/helpers.ts` taps like a phone.
 
-## Google backend: Firebase (planned, not started)
+## Google backend: Firebase (Hosting done; sign-in and Firestore planned)
 
-Not to be implemented until asked. `src/lib/db/firebase.ts` is
-the stub and says how it maps. The design: one Firebase project shared with the sibling apps; one Hosting site per app serving its `dist/` as a PWA;
-optional Google sign-in (redirect flow in the installed app); data in
+Hosting is live: one Firebase project shared with the sibling apps
+(`.firebaserc`), one Hosting site per app serving its `dist/` as a PWA
+(`firebase.json`), deployed by GitHub Actions.
+
+The rest is not to be implemented until asked. `src/lib/db/firebase.ts` is
+the stub and says how it maps. The design: optional Google sign-in (redirect flow in the installed app); data in
 Firestore under `users/{uid}/apps/holly/…` with the same collection
 and document names as today, offline persistence on; security rules so a
 user reads and writes only their own subtree; on first sign-in, offer to

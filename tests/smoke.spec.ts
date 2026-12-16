@@ -189,3 +189,15 @@ test('the house: a staff note, the day counter, lamps on the estate', async ({ p
   await expect(page.locator('[data-keys] .kv')).toHaveText(/^\d+$/);
   await expectNoErrors(errors);
 });
+
+test('signed out, Draft the day offers Sign in and The ledger has the Account card', async ({
+  page,
+}) => {
+  const errors = await openFresh(page);
+  await tap(page, '#tab-today');
+  await expect(page.locator('.sign-in[data-act="account"]')).toBeVisible();
+  await tap(page, '#tab-stats');
+  await expect(page.locator('[data-account="signed-out"]')).toBeVisible();
+  await expect(page.locator('[data-storage="device"]')).toBeVisible();
+  await expectNoErrors(errors);
+});

@@ -23,11 +23,13 @@ npm run dev        a local server with instant reload
 `npm run dev` prints two addresses. `localhost` works on this computer. The
 `Network` one works on your phone too, if it is on the same Wi-Fi.
 
-Your data lives in the browser you use the app in (until Firebase is set up),
-so data on the computer and on the phone are separate. To move it, use
-**Stats (The ledger) → Your data → Save backup**, then **Restore backup…** on the other
-device. The file exported from the original artifact
-restores the same way.
+Signed out, your data lives in the browser you use the app in, so data on
+the computer and on the phone are separate. **Sign in with Google** on
+**Stats (The ledger) → Account** to keep the house in your account instead
+and see the same tasks on every device; what this browser already holds is
+added to the account. Backups still work either way: **Your data → Save
+backup**, then **Restore backup…**. The file exported from the original
+artifact restores the same way.
 
 ## Checking it
 
@@ -79,7 +81,10 @@ src/
     state.svelte.ts    everything on screen, kept live from the database,
                        and every action that changes it
     plan/              floor plan: geometry, drawing (SVG), editing
-    db/                the database: local (today), Firebase (stub), backups
+    db/                the database: local (signed out), Firebase (signed in),
+                       sign-in, merging into the account, backups
+    firebase-config.ts which Firebase project the app uses
+    merge-docs.ts      how a document in both places is combined on sign-in
     ui/                the question box and toast, as functions
 public/                icons for the home screen
 tests/                 end-to-end tests and their sample data

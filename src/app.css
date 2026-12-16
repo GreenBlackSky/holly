@@ -121,6 +121,44 @@ button {
   gap: 12px;
   margin-bottom: 14px;
 }
+/* Draft the day's right side: the account (a monogram, or Sign in) and the steps */
+.head-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.monogram {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  box-shadow:
+    inset 0 0 0 3px var(--bg),
+    inset 0 0 0 4px var(--accent-bg);
+  background: var(--surface);
+  color: var(--accent);
+  font-family: var(--display);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.sign-in {
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: var(--small);
+  font-weight: 500;
+  cursor: pointer;
+}
+.monogram:focus-visible,
+.sign-in:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .sub {
   color: var(--ink-2);
   font-size: var(--small);

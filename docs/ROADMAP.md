@@ -2,18 +2,6 @@
 
 What is planned, roughly in order, then what has changed since the port.
 
-## Firebase: sign-in and sync
-
-Hosting is done (see below). What is left:
-
-1. **Sign-in and sync**: Google sign-in (optional); the data moves to
-   Firestore under `users/{uid}/apps/holly/`, same documents as today.
-   Then the phone and the computer see the same tasks. Implement
-   `FirebaseDatabase` in `src/lib/db/firebase.ts`; nothing else should need
-   to change except `db/index.ts` choosing it.
-2. **Moving in**: on first sign-in, upload what is in this browser (it is
-   already in the backup format).
-
 ## Drafting the day
 
 Not to be implemented until asked. Today the whole list is picked at once
@@ -100,6 +88,19 @@ when time is up (the screen may be off on the phone).
   a PWA. GitHub Actions runs the tests on every push, deploys a preview
   site for each pull request, and deploys the live site when a version tag
   (`v1.0.0`…) is pushed on main (`.github/workflows/`).
+- Google sign-in and sync (2026-12-16), as in the sibling apps: optional
+  sign-in on The ledger's Account card. Signed in, the house lives in
+  Firestore under `users/{uid}/apps/holly/`, the same documents as in this
+  browser, with an offline copy on the device, so the phone and the
+  computer see the same tasks. Signed out, the app uses this browser's own
+  data, as before. On signing in, what this browser holds that the account
+  hasn't seen is merged in: a task in both places keeps every completion
+  from both, the floor plan saved last wins, the list drafted for the later
+  day wins, and kinds of work from both are kept. Backups act on the
+  account while signed in. Known limits: a document changed on two devices
+  while one is offline keeps whichever syncs last; and a device that opens
+  with yesterday's list in its offline copy may draft a new list before
+  the server's arrives, replacing one drafted elsewhere that morning.
 
 ## Fixed during the port
 

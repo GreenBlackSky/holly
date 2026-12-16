@@ -12,6 +12,9 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
+      /* Firebase Hosting's own pages (/__/auth/… for Google sign-in) must
+         come from the server, not from the offline copy of the app. */
+      workbox: { navigateFallbackDenylist: [/^\/__\//] },
       manifest: {
         name: 'Holly',
         short_name: 'Holly',
@@ -35,5 +38,10 @@ export default defineConfig({
       },
     }),
   ],
+  /* Firebase's core must be one copy: each part (Auth, Firestore…)
+     registers itself with it, and the app looks its parts up there. The
+     workspace's shared install can hold a second, newer copy next to the
+     one this app's `firebase` pins. */
+  resolve: { dedupe: ['@firebase/app', '@firebase/component'] },
   server: { port: 5181, strictPort: true },
 });

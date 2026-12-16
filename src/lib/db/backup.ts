@@ -1,13 +1,17 @@
-import type { LocalDatabase } from './local';
 import type { Backup } from './types';
 
 /* Saving everything to a file and reading it back. The same format the data
    was exported in from the original claude.ai artifact, so that file imports
-   as is. */
+   as is. Works with either database: this device's or the account's. */
+
+/** A database that can hand over everything at once. */
+export interface Exportable {
+  exportAll(): Backup | Promise<Backup>;
+}
 
 /** Download the whole database as a .json file. */
-export function downloadBackup(db: LocalDatabase, fileStem: string): void {
-  const backup = db.exportAll();
+export async function downloadBackup(db: Exportable, fileStem: string): Promise<void> {
+  const backup = await db.exportAll();
   const blob = new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

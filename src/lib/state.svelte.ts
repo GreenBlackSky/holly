@@ -1,4 +1,4 @@
-import { db, DbError } from './db';
+import { database, DbError, local, onDatabase, type DocRef } from './db';
 import { countLamps, type Lamps } from './house';
 import type { Plan } from './plan/geometry';
 import { groupStatus, isNew, makeId, normalizeTask, pointsOf, type Task } from './tasks';
@@ -57,6 +57,10 @@ export const app = $state({
   /** flips to true when the web fonts arrive; room labels are re-measured then */
   fontsLoaded: false,
 });
+
+/** Where the data lives now: this device, the signed-in account, or still
+    opening the account (see db/index.ts). */
+export const storage = $state({ where: 'device' as 'device' | 'account' | 'waiting' });
 
 /** Screen choices, remembered between visits on this device only. */
 export const ui = $state({
@@ -144,29 +148,56 @@ function setCategories(items: unknown): void {
 
 const MINUTE_MS = 60_000;
 
-/** Start listening to the database. Call once at start-up. */
+/** Forget what was loaded, before reading another database. */
+function clearLoaded(): void {
+  app.tasks = [];
+  app.loaded = false;
+  app.plan = null;
+  app.planLoaded = false;
+  app.today = null;
+  app.todayLoaded = false;
+  app.categories = DEFAULT_CATEGORIES;
+}
+
+/** Listen to the database, and start over whenever it changes (signing in
+    or out swaps this device's data for the account's). Call once at start-up. */
 export function startState(): void {
   loadUi();
-  db.collection<Partial<Task>>('tasks').onSnapshot((snap) => {
-    app.tasks = snap.docs
-      .map((doc) => normalizeTask(doc.id, doc.data()))
-      .filter((task): task is Task => task !== null);
-    app.loaded = true;
-    /* a task just ticked off should read "just now", not wait for the next minute */
-    app.now = Date.now();
-  });
-  db.doc<TodayPlan>('today/current').onSnapshot((snap) => {
-    if (snap.exists) {
-      app.today = snap.data() ?? null;
+  let stops: Array<() => void> = [];
+  onDatabase((db) => {
+    for (const stop of stops) {
+      stop();
     }
-    app.todayLoaded = true;
-  });
-  db.doc<{ items: Category[] }>('meta/categories').onSnapshot((snap) => {
-    setCategories(snap.exists ? snap.data()?.items : null);
-  });
-  db.doc<Plan>('plan/main').onSnapshot((snap) => {
-    app.plan = snap.exists ? (snap.data() ?? null) : { rooms: [], features: [] };
-    app.planLoaded = true;
+    stops = [];
+    clearLoaded();
+    if (!db) {
+      storage.where = 'waiting';
+      return;
+    }
+    storage.where = db === local ? 'device' : 'account';
+    stops = [
+      db.collection<Partial<Task>>('tasks').onSnapshot((snap) => {
+        app.tasks = snap.docs
+          .map((doc) => normalizeTask(doc.id, doc.data()))
+          .filter((task): task is Task => task !== null);
+        app.loaded = true;
+        /* a task just ticked off should read "just now", not wait for the next minute */
+        app.now = Date.now();
+      }),
+      db.doc<TodayPlan>('today/current').onSnapshot((snap) => {
+        if (snap.exists) {
+          app.today = snap.data() ?? null;
+        }
+        app.todayLoaded = true;
+      }),
+      db.doc<{ items: Category[] }>('meta/categories').onSnapshot((snap) => {
+        setCategories(snap.exists ? snap.data()?.items : null);
+      }),
+      db.doc<Plan>('plan/main').onSnapshot((snap) => {
+        app.plan = snap.exists ? (snap.data() ?? null) : { rooms: [], features: [] };
+        app.planLoaded = true;
+      }),
+    ];
   });
   setInterval(() => {
     app.now = Date.now();
@@ -184,10 +215,10 @@ function saveErrorMessage(e: unknown): string {
 /** Write one task; shows a message and returns false if it failed. */
 export async function writeTask(
   id: string,
-  change: (ref: ReturnType<typeof db.doc<Task>>) => Promise<void>,
+  change: (ref: DocRef<Task>) => Promise<void>,
 ): Promise<boolean> {
   try {
-    await change(db.doc<Task>('tasks/' + id));
+    await change((await database()).doc<Task>('tasks/' + id));
     return true;
   } catch (e) {
     toast(saveErrorMessage(e));
@@ -198,7 +229,7 @@ export async function writeTask(
 export async function saveToday(plan: TodayPlan): Promise<void> {
   app.today = plan;
   try {
-    await db.doc<TodayPlan>('today/current').set(plan);
+    await (await database()).doc<TodayPlan>('today/current').set(plan);
   } catch {
     toast('Couldn’t save today’s plan');
   }
@@ -320,7 +351,7 @@ export async function markDone(id: string): Promise<void> {
 
 async function saveCategories(list: Category[]): Promise<boolean> {
   try {
-    await db.doc('meta/categories').set({ items: list });
+    await (await database()).doc('meta/categories').set({ items: list });
     setCategories(list);
     return true;
   } catch {
@@ -444,6 +475,7 @@ export async function savePlan(plan: Plan, deletions: RoomDeletion[]): Promise<b
     updated: Date.now(),
   };
   try {
+    const db = await database();
     await db.doc<Plan>('plan/main').set(saved);
     for (const deletion of deletions) {
       for (const task of app.tasks.filter((other) => other.room === deletion.id)) {

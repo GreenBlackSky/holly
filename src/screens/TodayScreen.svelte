@@ -7,10 +7,13 @@
   import ScreenHeader from '../components/ScreenHeader.svelte';
   import StaffNote from '../components/StaffNote.svelte';
   import TaskRows from '../components/TaskRows.svelte';
+  import { tick } from 'svelte';
+  import { account, initial, signIn } from '../lib/account.svelte';
   import { dayNumber, staffNote } from '../lib/house';
   import {
     app,
     askBudget,
+    saveUi,
     lamps,
     pointsSum,
     roomName,
@@ -45,6 +48,14 @@
   const progress = $derived(Math.min(100, budget ? (donePoints / budget) * 100 : 0));
   const day = $derived(dayNumber(app.tasks, app.now));
 
+  /** The monogram leads to the Account card on The ledger. */
+  async function openAccount(): Promise<void> {
+    ui.tab = 'stats';
+    saveUi();
+    await tick();
+    document.querySelector('[data-account]')?.scrollIntoView({ block: 'center' });
+  }
+
   /** the room of the most overdue task, for the morning note */
   const waitingRoom = $derived.by(() => {
     const worst = sortByUrgency(visibleTasks(), app.now)[0];
@@ -69,9 +80,24 @@
 
 <ScreenHeader title="Draft the day" kicker="DAY {day}" sub={date} subClass="date-sub">
   {#snippet extra()}
-    <button class="btn" data-budget style="white-space:nowrap;flex:none" onclick={askBudget}
-      >{budget} steps</button
-    >
+    <div class="head-side">
+      {#if account.now.status === 'signed-in'}
+        <button
+          class="monogram"
+          data-act="account"
+          aria-label="Account: {account.now.email || account.now.name}"
+          title={account.now.email || account.now.name}
+          onclick={openAccount}>{initial(account.now)}</button
+        >
+      {:else if account.now.status === 'signed-out'}
+        <button class="sign-in" data-act="account" disabled={account.busy} onclick={signIn}
+          >Sign in</button
+        >
+      {/if}
+      <button class="btn" data-budget style="white-space:nowrap;flex:none" onclick={askBudget}
+        >{budget} steps</button
+      >
+    </div>
   {/snippet}
 </ScreenHeader>
 

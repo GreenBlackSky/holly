@@ -67,12 +67,14 @@ the one shared install. The app stands alone and shares no code with them.
 
 Saved through `src/lib/db` — a small Firestore-shaped API (`doc`,
 `collection`, `get`, `set`, `update`, `delete`, `onSnapshot`, `orderBy`,
-`limit`). Today it is `LocalDatabase`: one localStorage key,
+`limit`). Signed out it is `LocalDatabase`: one localStorage key,
 `holly.db.v1`, holding `{format, version, app, exportedAt,
 collections}` — exactly the backup file format. Data under the old name's
 key, `home-rounds.db.v1`, is copied to it on first start (`db/index.ts`).
 Backups carry `"app": "holly"`; backups with `"app": "home-rounds"` restore
 too (`DataCard.svelte`, so the shared `db/backup.ts` stays unchanged).
+Backups act on whichever database is in use (the account when signed in).
+Signed in it is `FirebaseDatabase` (see the Firebase section below).
 Code and saved data keep the plain names: `points`/`pts`, `cats`, `rooms`.
 
 The saved format must not break (existing backups must keep importing):
@@ -95,8 +97,7 @@ number[] (ms), created}`. `unit 'y'` means _times_ a year. Old category
 
 - Target is an Android phone: an installable PWA, served from Firebase
   Hosting (site `holly-gbs`; CI in `.github/workflows/` tests every push,
-  previews pull requests, deploys the live site on `v*` tags). The
-  Firestore database is deliberately not implemented yet — only a stub.
+  previews pull requests, deploys the live site on `v*` tags).
 - Always dark: there is no light mode, and none is planned.
 
 
@@ -139,18 +140,39 @@ npm run icons      PNG icons from public/icon.svg
 Tests: `tests/smoke.spec.ts` with made-up data in `tests/sample-backup.json`
 (not real data). `tests/helpers.ts` taps like a phone.
 
-## Google backend: Firebase (Hosting done; sign-in and Firestore planned)
+## Google backend: Firebase (Hosting, sign-in and sync)
 
-Hosting is live: one Firebase project shared with the sibling apps
+Hosting: one Firebase project shared with the sibling apps
 (`.firebaserc`), one Hosting site per app serving its `dist/` as a PWA
 (`firebase.json`), deployed by GitHub Actions.
 
-The rest is not to be implemented until asked. `src/lib/db/firebase.ts` is
-the stub and says how it maps. The design: optional Google sign-in (redirect flow in the installed app); data in
-Firestore under `users/{uid}/apps/holly/…` with the same collection
-and document names as today, offline persistence on; security rules so a
-user reads and writes only their own subtree; on first sign-in, offer to
-upload what is in the browser. `firebase-tools` as a workspace dev
-dependency (`npx firebase …`), not a global install.
+Google sign-in is optional: `src/lib/db/auth.ts` (loads Firebase lazily;
+pop-up, falling back to a redirect), `lib/account.svelte.ts`, a corner
+button on Draft the day ("Sign in", or the account's initial as a
+gold-ringed monogram that leads to the Account card) and the Account card
+on The ledger. The project settings are in
+`src/lib/firebase-config.ts`; `authDomain` is the app's own `.web.app`
+address in production (its `/__/auth/handler` is an authorized redirect
+URI of the project's Google OAuth client), the project's firebaseapp.com
+address elsewhere. The service worker leaves `/__/` paths to the server.
+Firebase is pinned to 12.x, the last line that supports Node 22;
+`vite.config.ts` dedupes `@firebase/app`, since the workspace install can
+hold a second copy.
+
+Sync: signed in, the data is in Firestore under `users/{uid}/apps/holly/…`
+with the same documents as locally, offline persistence on, loaded lazily
+(`db/firebase.ts`); `db/index.ts` picks the database and `state.svelte.ts`
+re-subscribes when it changes. Writes don't wait for the server (offline
+they never would). On sign-in, this browser's data is merged into the
+account (`db/merge.ts`, Holly's rules in `lib/merge-docs.ts`: tasks keep
+every completion from both, the plan saved last wins, the later day's
+list wins, kinds of work from both). localStorage also holds
+`holly.db.signed-in` (the uid signed in last) and `holly.db.merged`
+(fingerprints of what was handed over). The security rules
+(`users/{uid}/…` for its owner only) are one set for the whole project and
+are deployed from a sibling app; this repo has no `firestore.rules`.
+`db/auth.ts`, `firebase.ts`, `merge.ts` and `backup.ts` are shared files.
+Tests can't reach Firebase: the merge has plain tests
+(`tests/merge.spec.ts`), the sync is checked by hand.
 
 See `docs/ROADMAP.md` for what is planned.

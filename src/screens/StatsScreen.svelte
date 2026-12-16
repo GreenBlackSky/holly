@@ -5,6 +5,7 @@
   restoring a backup.
 -->
 <script lang="ts">
+  import AccountCard from '../components/AccountCard.svelte';
   import DataCard from '../components/DataCard.svelte';
   import ScreenHeader from '../components/ScreenHeader.svelte';
   import { keysEarned } from '../lib/house';
@@ -292,4 +293,5 @@
   {/each}
 </div>
 
+<AccountCard />
 <DataCard />

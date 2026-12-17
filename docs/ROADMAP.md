@@ -22,28 +22,74 @@ Redraft). Instead, the day is drafted a card at a time:
   tasks (0 steps) that are due go on the list without a card.
 - **Redraft** deals three new cards in place of the current hand (the
   cards passed over go back into the pool, but not into the very next
-  deal). It no longer throws away cards already taken.
+  deal). It no longer throws away cards already taken. It can be used as
+  often as you like (decided 2026-12-17).
 - **Stopping early.** "Enough for today" ends the draft under budget. Add a
   task… (the picker) stays for choosing a particular task outside the deal.
 - **"Draft for me"** fills the rest of the budget at once, the old way, for
   mornings with no time to choose.
-- **The cards.** Each shows the task, its room (with the room's lamp state)
-  and kind of work, its steps, and how late it is, on the cream paper of
-  the staff notes, in the house's typewriter and hand.
+- **The cards** (chosen from mockups, 2026-12-17) are architect's drawings:
+  a square tile of blueprint paper with the task's room drawn from the
+  floor plan, its real shape, windows and doors (each door with a swing),
+  filled with the room's lamp state. The room's furniture is drawn in
+  plain lines and the thing the task is about in gold (the tub, the bed;
+  gold hatching for a floor); see "Room types and furniture" below.
+  Dimension lines along two edges (ticks only: the plan has no real
+  units). In the corners: the task's number (`No.07`, worked out from the
+  order tasks were created, nothing saved), its steps in a gold disc, and
+  its kind of work as a symbol. Across a late task's plan, a rotated stamp
+  in the lamp's colour ("9 DAYS LATE"); tasks on track have no stamp.
+  Below the tile: the room in typewriter capitals, the task's name, and
+  how often it repeats. The card's border takes the lamp's colour.
 - **The morning.** On the first open of a new day, Draft the day opens on
-  the deal instead of a finished list; the staff note fits the moment ("the
-  house has laid out three cards for you").
+  the deal instead of a finished list.
 
 Saved format: `today/current` stays `{date, budget, ids}`, and each card
 taken is saved at once, so closing the app mid-draft loses nothing but the
-hand on the table. The hand is dealt again on reopening. Old backups keep
-importing; nothing new must be saved. The dealing is a pure function beside
-`pickToday` (`dealHand`, with a seeded `Math.random` in tests).
+hand on the table. The hand itself is not saved (decided 2026-12-17): a new
+one is dealt on reopening. Old backups keep importing; nothing new must be
+saved. The dealing is a pure function beside `pickToday` (`dealHand`, with
+a seeded `Math.random` in tests).
 
-To decide when it is built: whether Redraft is unlimited, limited per day,
-or costs a key; whether the hand is saved so reopening shows the same three
-cards (an optional `hand` field on `today/current`, ignored by older
-versions); and whether "Draft for me" stays or the old pick goes away.
+To decide when it is built: whether "Draft for me" stays or the old pick
+goes away.
+
+## Room types and furniture
+
+Being built (started 2026-12-17); needed for the cards above. Each room on
+the plan gets a type, chosen in the plan editor: kitchen, bathroom,
+toilet, bedroom, living room, study, hall or other. Choosing a type
+suggests the room's name (the type's name, filled in when the name is
+empty or still a suggestion, and editable as always) and its furniture:
+the type's stock set, shown as a list to tick, so pieces can be left out
+or added from the other types. The furniture is fitted to the room's real
+shape when drawn; nothing is placed by hand. The suggested sets:
+
+| Type        | Furniture                                                   |
+| ----------- | ----------------------------------------------------------- |
+| Kitchen     | counter with sink, stove and oven, fridge, table and chairs |
+| Bathroom    | bathtub or shower, sink with mirror, toilet                 |
+| Toilet      | toilet, small sink                                          |
+| Bedroom     | bed, nightstands, wardrobe                                  |
+| Living room | sofa, armchair, coffee table, shelves                       |
+| Study       | desk and chair, bookshelf                                   |
+| Hall        | coat rack, shoe rack, mat                                   |
+| Other       | none                                                        |
+
+A task gets a target: a piece of its room's furniture, the floor, the
+room's windows or doors (already on the plan), or none. It is guessed from
+the task's name ("tub", "bed", "oven", "floor", "windows") and can be
+changed in the task form. Rooms of type "other", and tasks for the whole
+house, show the plan without furniture.
+
+The estate's plan gets a "Show furniture" switch, a per-device choice
+saved with the other UI choices in `holly.ui` (decided 2026-12-17).
+
+Saved format: optional fields only, `type` and `furniture` (the ticked
+pieces) on a room in `plan/main` and `target` on a task; missing means
+"other", no furniture and no target, so old backups keep importing. To decide when it is built: how the furniture is fitted
+into L-shaped and very small rooms (what is left out when it doesn't fit),
+and whether the switch starts on or off.
 
 ## Focus sessions (pomodoro)
 

@@ -489,7 +489,8 @@ export async function savePlan(plan: Plan, deletions: RoomDeletion[]): Promise<b
     }
     app.plan = saved;
     return true;
-  } catch {
+  } catch (e) {
+    console.error(e);
     toast('Couldn’t save the plan. Try again.');
     return false;
   }

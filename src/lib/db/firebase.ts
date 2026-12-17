@@ -28,7 +28,7 @@ import type {
      users/{uid}/apps/{appId}/{collection}/{docId}
    so doc('days/2026-12-06') here is users/{uid}/apps/tina/days/2026-12-06.
    The project's security rules let a user read and write only their own
-   users/{uid}/… — see firestore.rules.
+   users/{uid}/â€¦ â€” see firestore.rules.
 
    Offline: Firestore keeps a copy of everything read and written on the
    device (in the browser's IndexedDB), so reads work without a connection
@@ -89,9 +89,51 @@ function load(
   return loading;
 }
 
+/* Firestore can't store an array directly inside another array (e.g. a
+   list of points, [[x, y], â€¦]). On the way in, each such inner array is
+   wrapped in a small object, { [NESTED_ARRAY]: [x, y] }; on the way out it
+   is unwrapped again, so the app and its backups only ever see plain
+   arrays. */
+const NESTED_ARRAY = 'nestedArray';
+
+export function toFirestore(value: unknown, insideArray = false): unknown {
+  if (Array.isArray(value)) {
+    const items = value.map((item) => toFirestore(item, true));
+    return insideArray ? { [NESTED_ARRAY]: items } : items;
+  }
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, toFirestore(item)]));
+  }
+  return value;
+}
+
+export function fromFirestore(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => {
+      const isWrapped =
+        item !== null &&
+        typeof item === 'object' &&
+        !Array.isArray(item) &&
+        Object.keys(item).length === 1 &&
+        Array.isArray((item as Record<string, unknown>)[NESTED_ARRAY]);
+      return fromFirestore(isWrapped ? (item as Record<string, unknown>)[NESTED_ARRAY] : item);
+    });
+  }
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, fromFirestore(item)]),
+    );
+  }
+  return value;
+}
+
 /* What is saved goes through JSON, as in the local database: plain values
    only, and Svelte's reactive objects (proxies) become plain objects. */
-const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+const clone = <T>(value: T): T => toFirestore(JSON.parse(JSON.stringify(value))) as T;
+
+/** A document as Firestore gives it, as the app saved it. */
+const restore = <T>(data: DocData | undefined): T | undefined =>
+  data === undefined ? undefined : (fromFirestore(data) as T);
 
 const segments = (path: string): string[] => path.split('/').filter(Boolean);
 
@@ -144,7 +186,9 @@ export class FirebaseDatabase implements Database {
     for (const name of this.options.collections) {
       const snap = await this.mod.getDocs(this.mod.collection(this.firestore, this.root, name));
       if (!snap.empty) {
-        collections[name] = Object.fromEntries(snap.docs.map((doc) => [doc.id, doc.data()]));
+        collections[name] = Object.fromEntries(
+          snap.docs.map((doc) => [doc.id, restore<DocData>(doc.data())!]),
+        );
       }
     }
     return {
@@ -182,7 +226,9 @@ export class FirebaseDatabase implements Database {
         const snap = await this.mod.getDocsFromServer(
           this.mod.collection(this.firestore, this.root, name),
         );
-        result[name] = Object.fromEntries(snap.docs.map((doc) => [doc.id, doc.data()]));
+        result[name] = Object.fromEntries(
+          snap.docs.map((doc) => [doc.id, restore<DocData>(doc.data())!]),
+        );
       }
       return result;
     } catch (e) {
@@ -224,7 +270,7 @@ export class FirebaseDatabase implements Database {
     const wrap = (snap: DocumentSnapshot): DocSnapshot<T> => ({
       id: snap.id,
       exists: snap.exists(),
-      data: () => snap.data() as T | undefined,
+      data: () => restore<T>(snap.data()),
     });
     return {
       id: ref.id,
@@ -255,7 +301,7 @@ export class FirebaseDatabase implements Database {
     const { mod } = this;
     const build = (): FirestoreQuery => mod.query(ref, ...constraints);
     const wrap = (snap: FirestoreQuerySnapshot): QuerySnapshot<T> => ({
-      docs: snap.docs.map((doc) => ({ id: doc.id, data: () => doc.data() as T })),
+      docs: snap.docs.map((doc) => ({ id: doc.id, data: () => restore<T>(doc.data())! })),
     });
     return {
       get: async () => wrap(await mod.getDocs(build())),

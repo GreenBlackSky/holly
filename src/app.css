@@ -194,7 +194,6 @@ button {
 .check:focus-visible,
 .t-main:focus-visible,
 .tile:focus-visible,
-.room:focus-visible,
 .tab:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -423,6 +422,14 @@ button {
 }
 .room {
   cursor: pointer;
+  /* An outline on a plan room is drawn in plan units, scaled up with the
+     plan into a huge ring; a focused room gets a gold wall instead. */
+  outline: none;
+}
+.room:focus-visible .shape {
+  stroke: var(--accent);
+  stroke-width: 3.2;
+  stroke-dasharray: 6 4;
 }
 .room .shape {
   stroke: var(--wall);
@@ -886,7 +893,7 @@ select:focus {
   display: flex;
   align-items: center;
   gap: 12px;
-  z-index: 30;
+  z-index: 50; /* above the plan editor (40), which has messages of its own */
   font-size: var(--small);
   max-width: calc(100% - 32px);
   width: max-content;

@@ -2,59 +2,6 @@
 
 What is planned, roughly in order, then what has changed since the port.
 
-## Drafting the day
-
-Not to be implemented until asked. Today the whole list is picked at once
-(`pickToday` in `lib/today.ts`, run by `ensureToday` each morning and by
-Redraft). Instead, the day is drafted a card at a time:
-
-- **The deal.** The house deals three task cards. You take any of them —
-  one, two or all three (decided 2026-12-18); each card taken joins the
-  day's list at once and its steps count against the budget, and the rest
-  stay on the table. A card that no longer fits the steps left is shown
-  as too big and can't be taken. When the table is empty, or nothing on it
-  fits, three new cards are dealt; Redraft deals them sooner. This goes on
-  until the budget is full or nothing left fits. Cards are drawn from the same pool and with the same weights as today: tasks
-  at least a third of the way through their interval, more likely the more
-  overdue, and never one bigger than the steps still free. If fewer than
-  three fit, fewer are dealt.
-- **A good hand.** At least one card in each deal is the most overdue task
-  that fits, so the urgent work is always on offer; the others are drawn at
-  random by weight. At most one never-done task is dealt per hand.
-- **What is placed for you.** As now, tasks already done today and free
-  tasks (0 steps) that are due go on the list without a card.
-- **Redraft** deals three new cards in place of the ones still on the table
-  (those go back into the pool, but not into the very next deal). It no longer throws away cards already taken. It can be used as
-  often as you like (decided 2026-12-17).
-- **Stopping early.** "Enough for today" ends the draft under budget. Add a
-  task… (the picker) stays for choosing a particular task outside the deal.
-- **"Draft for me"** fills the rest of the budget at once, the old way, for
-  mornings with no time to choose. It stays (decided 2026-12-18).
-- **The cards** (chosen from mockups, 2026-12-17) are architect's drawings:
-  a square tile of blueprint paper with the task's room drawn from the
-  floor plan, its real shape, windows and doors (each door with a swing),
-  filled with the room's lamp state. The room's furniture is drawn in
-  plain lines and the thing the task is about in gold (the tub, the bed;
-  gold hatching for a floor), from the room's type and the task's target
-  (see "Room types and furniture" under "Changed since the port").
-  Dimension lines along two edges (ticks only: the plan has no real
-  units). In the corners: the task's number (`No.07`, worked out from the
-  order tasks were created, nothing saved), its steps in a gold disc, and
-  its kind of work as a symbol. Across a late task's plan, a rotated stamp
-  in the lamp's colour ("9 DAYS LATE"); tasks on track have no stamp.
-  Below the tile: the room in typewriter capitals, the task's name, and
-  how often it repeats. The card's border takes the lamp's colour.
-- **The morning.** On the first open of a new day, Draft the day opens on
-  the deal instead of a finished list.
-
-Saved format: `today/current` stays `{date, budget, ids}`, and each card
-taken is saved at once, so closing the app mid-draft loses nothing but the
-hand on the table. The hand itself is not saved (decided 2026-12-17): a new
-one is dealt on reopening. Old backups keep importing; nothing new must be
-saved. The dealing is a pure function beside `pickToday` (`dealHand`, with
-a seeded `Math.random` in tests).
-
-
 ## Focus sessions (pomodoro)
 
 Not to be implemented until asked. Pomodoro-like mechanics for actually
@@ -70,11 +17,29 @@ when time is up (the screen may be off on the phone).
 
 ## Ideas, not decided
 
-- Unit tests for `lib/tasks.ts`, `lib/today.ts`, `lib/house.ts` and the plan
-  geometry (all pure functions; `pickToday` needs a seeded `Math.random`).
+- Unit tests for `lib/tasks.ts`, `pickToday`, `lib/house.ts` and the plan
+  geometry (all pure functions; `dealHand` already has them in
+  `tests/today.spec.ts`).
 
 ## Changed since the port
 
+- Drafting the day (2026-12-18): the day is drafted a card at a time
+  instead of picked at once. Each morning the list starts with only what
+  is placed for you (done today already, free tasks that are due); the
+  house deals three cards (`dealHand` in `lib/today.ts`), fewer only when
+  fewer tasks fit the steps left: due work first, always with the most
+  overdue, then never-done tasks, then ones done lately. Take any of them; the rest
+  stay, too-big ones dimmed. A new hand comes when the table is empty or
+  nothing fits; Redraft deals sooner and as often as you like (the cards
+  passed over come back only to fill up the hand). "Enough for today" stops the draft
+  (remembered per device for the day, `draftEnded` in `holly.ui`; "Draft
+  more" picks it up again); "Draft for me" fills the rest the old way.
+  The hand is not saved; `today/current` is unchanged. The cards are
+  architect's drawings of the task's room (`lib/plan/card.ts`,
+  `components/DraftCard.svelte`): its shape, windows, doors with their
+  swing and furniture, what the task is about in gold, dimension ticks,
+  `No.NN` (order of creation), steps in a gold disc, the kind of work as
+  a symbol (`lib/kinds.ts`), and a "N DAYS LATE" stamp on late tasks only.
 - Renamed from Home Rounds to Holly and restyled (2026-10-31): midnight
   navy with lamp gold, Cormorant Garamond headings over Figtree, the floor
   plan drawn as a blueprint with typewritten room names, rooms lit like

@@ -136,6 +136,16 @@ export function ago(time: number, now: number): string {
   return ms < MINUTE_MS ? 'just now' : `${duration(ms)} ago`;
 }
 
+/** Whole days past due (at least 1), for an overdue task's stamp. */
+export function daysLate(task: Task, now: number): number {
+  const last = lastDone(task);
+  if (last === null) {
+    return 0;
+  }
+  const overdue = now - last - frequencyDays(task) * DAY_MS;
+  return Math.max(1, Math.round(overdue / DAY_MS));
+}
+
 export function dueText(task: Task, now: number): string {
   const last = lastDone(task);
   if (last === null) {

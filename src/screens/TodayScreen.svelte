@@ -1,9 +1,11 @@
 <!--
-  Draft the day: the tasks picked for today to fill the budget of steps, a
-  note from the staff, a progress bar, and buttons to redraft the pick or add
-  a task by hand.
+  Draft the day: a note from the staff, a progress bar, and — while the day
+  is being drafted — a hand of three cards to take from (any of them), with
+  Redraft, Enough for today and Draft for me. Below, the day's list so far,
+  and a button to add a particular task by hand.
 -->
 <script lang="ts">
+  import DraftCard from '../components/DraftCard.svelte';
   import ScreenHeader from '../components/ScreenHeader.svelte';
   import StaffNote from '../components/StaffNote.svelte';
   import TaskRows from '../components/TaskRows.svelte';
@@ -13,11 +15,20 @@
   import {
     app,
     askBudget,
+    canResumeDraft,
+    cardFits,
+    draftForMe,
+    endDraft,
+    ensureHand,
+    isDrafting,
+    redraft,
+    resumeDraft,
     saveUi,
     lamps,
     pointsSum,
     roomName,
-    shuffleToday,
+    tableCards,
+    takeCard,
     taskById,
     todayBudget,
     todayIds,
@@ -46,6 +57,27 @@
     }),
   );
   const progress = $derived(Math.min(100, budget ? (donePoints / budget) * 100 : 0));
+  const drafting = $derived(isDrafting());
+  const hand = $derived(
+    drafting
+      ? tableCards()
+          .map(taskById)
+          .filter((task): task is Task => Boolean(task))
+      : [],
+  );
+  const canDraftMore = $derived(!drafting && canResumeDraft());
+  const emptyText = $derived.by(() => {
+    if (!app.loaded) {
+      return 'Loading…';
+    }
+    return drafting ? 'Take a card to start the day.' : 'Nothing on the list today. Add a task.';
+  });
+  const draftedShare = $derived(Math.min(100, budget ? (planned / budget) * 100 : 0));
+
+  /* deal when the table is empty or nothing on it fits */
+  $effect(() => {
+    ensureHand();
+  });
   const day = $derived(dayNumber(app.tasks, app.now));
 
   /** The monogram leads to the Account card on The ledger. */
@@ -74,6 +106,7 @@
       doneSinceMidnight: doneSinceMidnight.length > 0,
       waitingRoom,
       lamps: lamps(),
+      drafting,
     }),
   );
 </script>
@@ -103,21 +136,42 @@
 
 {#if app.loaded}<StaffNote {note} {day} />{/if}
 
-<div class="prog">
-  <div class="prog-bar"><span style="width:{progress}%"></span></div>
-  <div class="prog-text num">
-    {donePoints} of {budget} steps done{planned > budget ? ` · ${planned} planned` : ''}
+{#if drafting}
+  <div class="prog">
+    <div class="prog-bar"><span style="width:{draftedShare}%"></span></div>
+    <div class="prog-text num">{planned} of {budget} steps drafted</div>
   </div>
-</div>
 
-<TaskRows
-  list={items}
-  today
-  emptyText={app.loaded ? 'Nothing drafted for today. Tap Redraft or add a task.' : 'Loading…'}
-/>
+  <section class="deal" aria-label="The cards dealt">
+    <div class="hand">
+      {#each hand as task (task.id)}
+        <DraftCard {task} fits={cardFits(task.id)} onTake={() => takeCard(task.id)} />
+      {/each}
+    </div>
+    <div class="deal-actions">
+      <button class="btn" data-redraft onclick={redraft}>Redraft</button>
+      <button class="btn" data-enough onclick={endDraft}>Enough for today</button>
+      <button class="btn" data-draft-for-me onclick={draftForMe}>Draft for me</button>
+    </div>
+  </section>
+{:else}
+  <div class="prog">
+    <div class="prog-bar"><span style="width:{progress}%"></span></div>
+    <div class="prog-text num">
+      {donePoints} of {budget} steps done{planned > budget ? ` · ${planned} planned` : ''}
+    </div>
+  </div>
+{/if}
+
+{#if drafting}
+  <div class="section-title"><h2>The day so far</h2></div>
+{/if}
+<TaskRows list={items} today {emptyText} />
 
 <div class="actions" style="margin-top:12px">
-  <button class="btn" data-shuffle onclick={shuffleToday}>Redraft</button>
+  {#if canDraftMore}
+    <button class="btn" data-draft-more onclick={resumeDraft}>Draft more</button>
+  {/if}
   <button class="btn" data-addtoday onclick={() => (ui.overlay = { kind: 'picker' })}
     >+ Add task</button
   >

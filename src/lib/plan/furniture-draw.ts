@@ -142,12 +142,14 @@ function frameOf(piece: PlacedPiece): { width: number; depth: number } {
     : { width: piece.y1 - piece.y0, depth: piece.x1 - piece.x0 };
 }
 
-export function drawFurniture(pieces: PlacedPiece[]): string {
+/** The pieces as SVG; `highlight` is drawn in gold (what a task is about). */
+export function drawFurniture(pieces: PlacedPiece[], highlight?: PieceId): string {
   return pieces
     .map((piece) => {
       const { width, depth } = frameOf(piece);
       const turned = { ...piece, width, depth };
-      return `<g class="piece" data-piece="${piece.id}" transform="${placement(turned)}">${SHAPES[piece.id](width, depth)}</g>`;
+      const className = piece.id === highlight ? 'piece target' : 'piece';
+      return `<g class="${className}" data-piece="${piece.id}" transform="${placement(turned)}">${SHAPES[piece.id](width, depth)}</g>`;
     })
     .join('');
 }

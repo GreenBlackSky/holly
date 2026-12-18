@@ -34,7 +34,7 @@ test('every tab draws with real data', async ({ page }) => {
   await tap(page, '#tab-rooms');
   await expect(page.locator('svg.plan g.room').first()).toBeVisible();
   await tap(page, '#tab-today');
-  await expect(page.locator('main .task').first()).toBeVisible();
+  await expect(page.locator('main [data-card]').first()).toBeVisible();
   await expectNoErrors(errors);
 });
 
@@ -61,15 +61,53 @@ test('add a task, tick it off, undo', async ({ page }) => {
   await expectNoErrors(errors);
 });
 
-test('today picks tasks within the budget, and the budget can change', async ({ page }) => {
+test('the budget can change, and Draft for me fills it', async ({ page }) => {
   const errors = await openWith(page, SAMPLE);
   await tap(page, '#tab-today');
   await tap(page, '[data-budget]');
   await page.locator('#dlg-in').fill('3');
   await answer(page, 'Save');
   await expect(page.locator('[data-budget]')).toHaveText('3 steps');
-  await tap(page, '[data-shuffle]');
+  await expect(page.locator('.prog-text')).toContainText('of 3 steps drafted');
+  await tap(page, '[data-draft-for-me]');
+  await expect(page.locator('[data-card]')).toHaveCount(0);
   await expect(page.locator('.prog-text')).toContainText('of 3 steps done');
+  await expectNoErrors(errors);
+});
+
+test('drafting the day: take any cards, redraft, stop, draft more', async ({ page }) => {
+  const errors = await openWith(page, SAMPLE);
+  await tap(page, '#tab-today');
+  const cards = page.locator('main [data-card]');
+  await expect(cards.first()).toBeVisible();
+  expect(await cards.count()).toBeLessThanOrEqual(3);
+
+  /* take one: it joins the list, and the others stay on the table */
+  const before = await cards.evaluateAll((all) => all.map((card) => card.dataset.card));
+  const first = before[0]!;
+  await tap(page, `[data-card="${first}"]`);
+  await expect(page.locator(`main .task [data-open="${first}"]`)).toBeVisible();
+  const today = (await saved(page)).today as { current: { ids: string[] } };
+  expect(today.current.ids).toContain(first);
+  const after = await cards.evaluateAll((all) => all.map((card) => card.dataset.card));
+  expect(after).not.toContain(first);
+  if (before.length > 1 && after.length) {
+    expect(after).toContain(before[1]);
+  }
+
+  /* Redraft: new cards, not the ones just passed over (enough tasks fit) */
+  await tap(page, '[data-redraft]');
+  const redrafted = await cards.evaluateAll((all) => all.map((card) => card.dataset.card));
+  expect(redrafted.length).toBeGreaterThan(0);
+  for (const id of redrafted) {
+    expect(after).not.toContain(id);
+  }
+
+  /* Enough for today, then Draft more */
+  await tap(page, '[data-enough]');
+  await expect(cards).toHaveCount(0);
+  await tap(page, '[data-draft-more]');
+  await expect(cards.first()).toBeVisible();
   await expectNoErrors(errors);
 });
 

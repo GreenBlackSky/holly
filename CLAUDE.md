@@ -93,9 +93,12 @@ features: [{id, type: 'window'|'door', x1, y1, x2, y2}], updated}` —
   into the room each time it is drawn (`lib/plan/furniture.ts`).
 - `today/current`: `{date: 'YYYY-MM-DD', budget, ids}`.
 - `meta/categories`: `{items: [{id, name}]}` (missing → the defaults).
-- UI choices (tab, room, category, hide never-done, show furniture) are per device in
+- UI choices (tab, room, category, hide never-done, show furniture, the
+  day the draft was ended with "Enough for today") are per device in
   localStorage `holly.ui` (read from `home-rounds.ui` if that is all
   there is).
+- The hand of cards dealt while drafting the day is never saved: only the
+  cards taken, in `today/current.ids`.
 - The day counter, lamps, keys and staff notes (`lib/house.ts`) are
   computed from the tasks; they add nothing to the saved format.
 
@@ -148,10 +151,18 @@ npm run icons      PNG icons from public/icon.svg
   `countLamps`, `keysEarned`, `staffNote` (which note shows on Draft the
   day, and when the sealed letter does). `components/StaffNote.svelte`
   draws it.
+- Drafting the day: each morning `ensureToday` saves only what is placed
+  for you (`placedForYou`); `dealHand` (`lib/today.ts`, pure) deals up to
+  three cards that fit the steps left; `state.svelte.ts` keeps the table
+  (`table.cards`, not saved) and the actions (`ensureHand`, `takeCard`,
+  `redraft`, `endDraft`, `resumeDraft`, `draftForMe`, which runs
+  `pickToday`). A card is `components/DraftCard.svelte`, its drawing
+  `lib/plan/card.ts`, its kind symbol `lib/kinds.ts`.
 
 Tests: `tests/smoke.spec.ts` with made-up data in `tests/sample-backup.json`
 (not real data). `tests/helpers.ts` taps like a phone.
-`tests/furniture.spec.ts` tests the fitting and guessing as plain functions.
+`tests/furniture.spec.ts` tests the fitting and guessing as plain functions,
+`tests/today.spec.ts` the dealing (with a seeded random).
 
 ## Google backend: Firebase (Hosting, sign-in and sync)
 

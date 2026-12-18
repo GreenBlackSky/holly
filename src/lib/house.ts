@@ -71,6 +71,8 @@ export interface NoteSituation {
   /** the room of the most overdue task, if any task is overdue */
   waitingRoom: string | null;
   lamps: Lamps;
+  /** the day is still being drafted (cards on the table) */
+  drafting?: boolean;
 }
 
 const STAFF = ['the housekeeper', 'the steward', 'the cook', 'the groundskeeper'];
@@ -97,7 +99,7 @@ export function staffNote(situation: NoteSituation): StaffNote {
       by: 'the steward',
     };
   }
-  if (situation.todayCount > 0 && situation.leftCount === 0) {
+  if (situation.todayCount > 0 && situation.leftCount === 0 && !situation.drafting) {
     if (lamps.total >= LETTER_MIN_ROOMS && lamps.lit === lamps.total) {
       return {
         text: 'Every lamp in the house is lit tonight. Behind the study wall, a door you never noticed stands open.',

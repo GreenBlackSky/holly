@@ -303,6 +303,247 @@ button {
   color: var(--ink-2);
   margin-top: 5px;
 }
+/* drafting the day: a hand of cards, each an architect's drawing of a room */
+.hand {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.card:active {
+  transform: scale(0.97);
+}
+.card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.card.s-late {
+  border-color: var(--late);
+}
+.card.s-soon {
+  border-color: var(--soon);
+}
+.card.s-ok {
+  border-color: var(--ok);
+}
+.card.too-big {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.card-tile {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  background-color: var(--plan);
+  background-image:
+    linear-gradient(var(--plan-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--plan-grid) 1px, transparent 1px);
+  background-size: 9px 9px;
+}
+.card-tile > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.card-floor {
+  fill: transparent;
+}
+.card-floor.s-ok {
+  fill: var(--lamp-lit);
+}
+.card-floor.s-soon {
+  fill: var(--lamp-low);
+}
+.card-floor.s-late {
+  fill: var(--care);
+}
+.card-wall {
+  fill: none;
+  stroke: var(--wall);
+  stroke-width: 2.2px;
+  vector-effect: non-scaling-stroke;
+}
+.card-wall.faint {
+  stroke-width: 1.2px;
+  opacity: 0.75;
+}
+.card-win {
+  stroke: var(--window);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+.card-gap {
+  stroke: var(--plan);
+  stroke-width: 4px;
+  vector-effect: non-scaling-stroke;
+}
+.card-door {
+  fill: none;
+  stroke: var(--door);
+  stroke-width: 1.2px;
+  vector-effect: non-scaling-stroke;
+}
+.card-door.swing {
+  stroke-width: 0.8px;
+  stroke-dasharray: 2 2;
+}
+.card-win.target,
+.card-door.target {
+  stroke: var(--accent);
+}
+.card-win.target {
+  stroke-width: 4px;
+}
+.card-dim line {
+  stroke: var(--plan-ink);
+  stroke-width: 0.7px;
+  opacity: 0.7;
+  vector-effect: non-scaling-stroke;
+}
+.card-hatch {
+  opacity: 0.6;
+}
+.hatch {
+  stroke: var(--accent);
+}
+.furniture .piece.target > * {
+  fill: var(--accent);
+  fill-opacity: 0.45;
+  stroke: var(--accent);
+  stroke-opacity: 1;
+  stroke-width: 1.4px;
+}
+.card-no {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  padding: 0 3px;
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--plan-ink);
+  background: var(--plan);
+}
+.card-steps,
+.card-kind {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.card-steps {
+  right: 3px;
+  top: 3px;
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 12px;
+}
+.card-kind {
+  left: 3px;
+  bottom: 3px;
+  border: 1.5px solid var(--plan-ink);
+  color: var(--plan-ink);
+}
+.card-kind svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.card-stamp {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  padding: 0 4px;
+  border: 1.5px solid var(--late);
+  border-radius: 3px;
+  background: rgba(18, 26, 43, 0.82);
+  color: var(--late);
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.card-too-big {
+  position: absolute;
+  right: 3px;
+  bottom: 4px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--ink-2);
+  font-size: var(--tiny);
+}
+.card-band {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 7px 8px;
+  border-top: 2px solid var(--line);
+}
+.card.s-late .card-band {
+  border-top-color: var(--late);
+}
+.card.s-soon .card-band {
+  border-top-color: var(--soon);
+}
+.card.s-ok .card-band {
+  border-top-color: var(--ok);
+}
+.card-room {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  min-height: 2.4em;
+  color: var(--ink);
+}
+.card-every {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.deal-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.deal-actions .btn {
+  flex: 1;
+  padding: 8px 4px;
+  font-size: var(--small);
+}
 .sheet .head {
   margin-bottom: 12px;
 }

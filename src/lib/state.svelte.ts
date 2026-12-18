@@ -3,7 +3,17 @@ import { countLamps, type Lamps } from './house';
 import { piecesOf, type PieceId } from './plan/furniture';
 import type { Plan, Room } from './plan/geometry';
 import { groupStatus, isNew, makeId, normalizeTask, pointsOf, type Task } from './tasks';
-import { clampBudget, DEFAULT_BUDGET, dayKey, doneToday, pickToday, type TodayPlan } from './today';
+import {
+  canDeal,
+  clampBudget,
+  dealHand,
+  DEFAULT_BUDGET,
+  dayKey,
+  doneToday,
+  pickToday,
+  placedForYou,
+  type TodayPlan,
+} from './today';
 import { dialog } from './ui/dialog.svelte';
 import { toast } from './ui/toast.svelte';
 
@@ -71,8 +81,14 @@ export const ui = $state({
   hideNew: false,
   /** draw the furniture on The estate's plan */
   furniture: true,
+  /** the day ('YYYY-MM-DD') whose draft was ended with "Enough for today" */
+  draftEnded: null as string | null,
   overlay: null as Overlay,
 });
+
+/** The cards on the table while drafting the day. Not saved: reopening
+    the app deals a fresh hand. */
+export const table = $state({ cards: [] as string[] });
 
 const UI_STORAGE_KEY = 'holly.ui';
 /** the app's old name; its screen choices are carried over */
@@ -89,6 +105,7 @@ function loadUi(): void {
     ui.cat = saved.cat ?? null;
     ui.hideNew = Boolean(saved.hideNew);
     ui.furniture = saved.furniture !== false;
+    ui.draftEnded = typeof saved.draftEnded === 'string' ? saved.draftEnded : null;
   } catch {
     /* nothing remembered: defaults */
   }
@@ -96,8 +113,11 @@ function loadUi(): void {
 
 export function saveUi(): void {
   try {
-    const { tab, room, cat, hideNew, furniture } = ui;
-    localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({ tab, room, cat, hideNew, furniture }));
+    const { tab, room, cat, hideNew, furniture, draftEnded } = ui;
+    localStorage.setItem(
+      UI_STORAGE_KEY,
+      JSON.stringify({ tab, room, cat, hideNew, furniture, draftEnded }),
+    );
   } catch {
     /* private mode: just not remembered */
   }
@@ -137,6 +157,15 @@ export function visibleTasks(): Task[] {
 
 export function taskById(id: string): Task | undefined {
   return app.tasks.find((task) => task.id === id);
+}
+
+/** A task's number, as on a work order: the order tasks were created in. */
+export function taskNumber(id: string): string {
+  const NUMBER_DIGITS = 2;
+  const order = [...app.tasks].sort(
+    (a, b) => (a.created ?? Infinity) - (b.created ?? Infinity) || a.id.localeCompare(b.id),
+  );
+  return String(order.findIndex((task) => task.id === id) + 1).padStart(NUMBER_DIGITS, '0');
 }
 
 export function todayIds(): string[] {
@@ -245,7 +274,8 @@ export async function saveToday(plan: TodayPlan): Promise<void> {
   }
 }
 
-/** On a new day, pick a fresh list. Safe to call any time. */
+/** On a new day, start a fresh list to draft: only what is placed without a
+    card (done today already, free tasks that are due). Safe to call any time. */
 export function ensureToday(): void {
   if (!app.loaded || !app.tasks.length || !app.todayLoaded) {
     return;
@@ -254,26 +284,114 @@ export function ensureToday(): void {
   if (app.today && app.today.date === key) {
     return;
   }
+  table.cards = [];
   void saveToday({
     date: key,
     budget: todayBudget(),
-    ids: pickToday({
-      all: app.tasks,
-      visible: visibleTasks(),
-      budget: todayBudget(),
-      keep: [],
-      now: Date.now(),
-    }),
+    ids: placedForYou({ all: app.tasks, visible: visibleTasks(), keep: [], now: Date.now() }),
   });
 }
 
-/** Pick again, keeping what is already done today. */
-export function shuffleToday(): void {
-  const now = Date.now();
-  const keep = todayIds().filter((id) => {
+/* ---------------- drafting the day ---------------- */
+
+function dealOptions(): {
+  all: Task[];
+  visible: Task[];
+  budget: number;
+  taken: string[];
+  now: number;
+} {
+  return {
+    all: app.tasks,
+    visible: visibleTasks(),
+    budget: todayBudget(),
+    taken: todayIds(),
+    now: app.now,
+  };
+}
+
+/** Steps on the day's list. */
+export function plannedSteps(): number {
+  return pointsSum(
+    todayIds()
+      .map(taskById)
+      .filter((task): task is Task => Boolean(task)),
+  );
+}
+
+/** Is the day being drafted: today's list is in, the draft wasn't ended,
+    and some card could still be dealt? */
+export function isDrafting(): boolean {
+  const key = dayKey(app.now);
+  return app.loaded && app.today?.date === key && ui.draftEnded !== key && canDeal(dealOptions());
+}
+
+/** A card on the table fits while its steps fit in what is left of the budget. */
+export function cardFits(id: string): boolean {
+  const task = taskById(id);
+  return Boolean(task) && pointsOf(task!) <= todayBudget() - plannedSteps();
+}
+
+/** The cards still on the table: gone are any taken, deleted or done meanwhile. */
+export function tableCards(): string[] {
+  const taken = todayIds();
+  return table.cards.filter((id) => {
     const task = taskById(id);
-    return task && doneToday(task, now);
+    return task && !taken.includes(id) && !doneToday(task, app.now);
   });
+}
+
+/** Deal when the table is empty or nothing on it fits. Safe to call any time. */
+export function ensureHand(): void {
+  if (!isDrafting()) {
+    return;
+  }
+  const cards = tableCards();
+  if (cards.some(cardFits)) {
+    if (cards.length !== table.cards.length) {
+      table.cards = cards;
+    }
+    return;
+  }
+  table.cards = dealHand({ ...dealOptions(), avoid: cards });
+}
+
+export function takeCard(id: string): void {
+  if (!cardFits(id)) {
+    return;
+  }
+  table.cards = table.cards.filter((other) => other !== id);
+  addToToday(id);
+}
+
+/** Three new cards in place of those on the table. */
+export function redraft(): void {
+  table.cards = dealHand({ ...dealOptions(), avoid: tableCards() });
+}
+
+/** "Enough for today": stop drafting with steps left over. */
+export function endDraft(): void {
+  ui.draftEnded = dayKey(app.now);
+  table.cards = [];
+  saveUi();
+}
+
+/** After "Enough for today", could drafting go on (steps left, cards to deal)? */
+export function canResumeDraft(): boolean {
+  const key = dayKey(app.now);
+  return app.today?.date === key && ui.draftEnded === key && canDeal(dealOptions());
+}
+
+/** Pick up drafting again after "Enough for today". */
+export function resumeDraft(): void {
+  ui.draftEnded = null;
+  saveUi();
+  ensureHand();
+}
+
+/** "Draft for me": fill the rest of the budget the old way, at once. */
+export function draftForMe(): void {
+  const now = Date.now();
   void saveToday({
     date: dayKey(now),
     budget: todayBudget(),
@@ -281,10 +399,11 @@ export function shuffleToday(): void {
       all: app.tasks,
       visible: visibleTasks(),
       budget: todayBudget(),
-      keep,
+      keep: todayIds(),
       now,
     }),
   });
+  table.cards = [];
 }
 
 export function addToToday(id: string): void {

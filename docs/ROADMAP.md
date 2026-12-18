@@ -27,7 +27,7 @@ Redraft). Instead, the day is drafted a card at a time:
 - **Stopping early.** "Enough for today" ends the draft under budget. Add a
   task… (the picker) stays for choosing a particular task outside the deal.
 - **"Draft for me"** fills the rest of the budget at once, the old way, for
-  mornings with no time to choose.
+  mornings with no time to choose. It stays (decided 2026-12-18).
 - **The cards** (chosen from mockups, 2026-12-17) are architect's drawings:
   a square tile of blueprint paper with the task's room drawn from the
   floor plan, its real shape, windows and doors (each door with a swing),
@@ -52,8 +52,6 @@ one is dealt on reopening. Old backups keep importing; nothing new must be
 saved. The dealing is a pure function beside `pickToday` (`dealHand`, with
 a seeded `Math.random` in tests).
 
-To decide when it is built: whether "Draft for me" stays or the old pick
-goes away.
 
 ## Focus sessions (pomodoro)
 

@@ -25,6 +25,9 @@ export interface Task {
   /** completion times (ms since 1970), oldest first */
   done?: number[];
   created?: number;
+  /** what in the room the task is about (plan/furniture.ts); missing or ''
+      means guessed from the name */
+  target?: string;
 }
 
 /** The effort choices: 1 point is about 5–10 minutes; 0 never uses the day's budget. */

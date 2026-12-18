@@ -28,6 +28,8 @@
     tidyRoom,
     type Draft,
   } from '../lib/plan/edit';
+  import RoomSheet, { type RoomDetails } from './RoomSheet.svelte';
+  import { guessRoomType, OTHER_TYPE, piecesOf, roomType } from '../lib/plan/furniture';
   import { boundingBox, type Feature } from '../lib/plan/geometry';
   import { renderPlan, type EditorSelection } from '../lib/plan/render';
   import { app, savePlan, ui, type RoomDeletion } from '../lib/state.svelte';
@@ -77,6 +79,8 @@
   let hint = $state('');
   let cutLabel = $state('Cut corner');
   let saving = $state(false);
+  /* the room details form, over the editor: for a new room or the selected one */
+  let roomSheet = $state<{ isNew: boolean; start: RoomDetails } | null>(null);
   /* the drawing, as SVG markup, and its viewBox */
   let markup = $state('');
   let viewBoxText = $state('0 0 60 50');
@@ -133,7 +137,7 @@
         : 'Drag this corner, or tap Cut corner to notch it into an L.';
     }
     if (selection.room) {
-      return 'Drag ● corners or ▬ walls. Drag inside the room to move it. Tap a corner to select it.';
+      return 'Drag ● corners or ▬ walls. Drag inside the room to move it. Room… sets its kind, name and furniture.';
     }
     return draft.rooms.length
       ? 'Tap a room, window or door to edit it. Drag empty space to move around.'
@@ -164,6 +168,7 @@
       viewBox,
       ppu,
       selection,
+      furniture: true,
     });
     hint = hintText();
     const room = selectedRoom();
@@ -446,28 +451,50 @@
     redraw();
   }
 
-  async function addRoom(): Promise<void> {
-    const result = await dialog({
-      title: 'New room',
-      input: '',
-      actions: [
-        { label: 'Cancel', value: false },
-        { label: 'Add room', value: true, kind: 'primary' },
-      ],
-    });
-    if (!result.value) {
+  function addRoom(): void {
+    placing = null;
+    roomSheet = { isNew: true, start: { name: '', type: OTHER_TYPE.id, furniture: [] } };
+  }
+
+  /** The selected room's details; a room with no type yet gets the one its name suggests. */
+  function editRoom(): void {
+    const room = selectedRoom();
+    if (!room) {
+      toast('Select a room first');
       return;
     }
-    const name = result.text || 'Room';
-    const cx = Math.round(viewBox[0] + viewBox[2] / 2);
-    const cy = Math.round(viewBox[1] + viewBox[3] / 2);
+    const type = room.type ? roomType(room.type) : guessRoomType(room.name);
+    const furniture = room.type ? piecesOf(room) : type.furniture;
+    roomSheet = { isNew: false, start: { name: room.name, type: type.id, furniture } };
+  }
+
+  function onRoomDetails(details: RoomDetails | null): void {
+    const sheet = roomSheet;
+    roomSheet = null;
+    /* the canvas was hidden: measure it again once it is back */
+    requestAnimationFrame(redraw);
+    if (!details || !sheet) {
+      return;
+    }
     const previous = JSON.stringify(draft);
-    const room = newRoom(makeId(name, 24, 4, 'room'), name, cx, cy);
-    draft.rooms.push(room);
-    pushUndo(previous);
-    selection = { room: room.id };
-    placing = null;
-    redraw();
+    if (sheet.isNew) {
+      const cx = Math.round(viewBox[0] + viewBox[2] / 2);
+      const cy = Math.round(viewBox[1] + viewBox[3] / 2);
+      const room = newRoom(makeId(details.name, 24, 4, 'room'), details.name, cx, cy);
+      draft.rooms.push({ ...room, type: details.type, furniture: details.furniture });
+      selection = { room: room.id };
+    } else {
+      const room = selectedRoom();
+      if (!room) {
+        return;
+      }
+      room.name = details.name;
+      room.type = details.type;
+      room.furniture = details.furniture;
+    }
+    if (JSON.stringify(draft) !== previous) {
+      pushUndo(previous);
+    }
   }
 
   function cutOrFill(): void {
@@ -494,29 +521,6 @@
       room.pts = cut.pts;
       selection.vertex = cut.vertex;
     }
-    pushUndo(previous);
-    redraw();
-  }
-
-  async function rename(): Promise<void> {
-    const room = selectedRoom();
-    if (!room) {
-      toast('Select a room first');
-      return;
-    }
-    const result = await dialog({
-      title: 'Rename room',
-      input: room.name,
-      actions: [
-        { label: 'Cancel', value: false },
-        { label: 'Save', value: true, kind: 'primary' },
-      ],
-    });
-    if (!result.value || !result.text || result.text === room.name) {
-      return;
-    }
-    const previous = JSON.stringify(draft);
-    room.name = result.text;
     pushUndo(previous);
     redraw();
   }
@@ -616,7 +620,7 @@
   role="dialog"
   aria-modal="true"
   aria-label="Edit plan"
-  hidden={!!dialogState.current}
+  hidden={!!dialogState.current || roomSheet !== null}
 >
   <div class="ed-top">
     <button class="btn" id="ed-cancel" onclick={cancel}>Cancel</button>
@@ -665,9 +669,12 @@
       id="ed-door"
       onclick={() => togglePlacing('door')}>+ Door</button
     >
-    <button class="btn" id="ed-rename" onclick={rename}>Rename</button>
+    <button class="btn" id="ed-room" onclick={editRoom}>Room…</button>
     <button class="btn" id="ed-undo" onclick={undo}>Undo</button>
     <button class="btn" id="ed-redo" onclick={redo}>Redo</button>
     <button class="btn danger" id="ed-del" onclick={remove}>Delete</button>
   </div>
 </div>
+{#if roomSheet}
+  <RoomSheet start={roomSheet.start} isNew={roomSheet.isNew} onDone={onRoomDetails} />
+{/if}

@@ -33,7 +33,8 @@ Redraft). Instead, the day is drafted a card at a time:
   floor plan, its real shape, windows and doors (each door with a swing),
   filled with the room's lamp state. The room's furniture is drawn in
   plain lines and the thing the task is about in gold (the tub, the bed;
-  gold hatching for a floor); see "Room types and furniture" below.
+  gold hatching for a floor), from the room's type and the task's target
+  (see "Room types and furniture" under "Changed since the port").
   Dimension lines along two edges (ticks only: the plan has no real
   units). In the corners: the task's number (`No.07`, worked out from the
   order tasks were created, nothing saved), its steps in a gold disc, and
@@ -53,43 +54,6 @@ a seeded `Math.random` in tests).
 
 To decide when it is built: whether "Draft for me" stays or the old pick
 goes away.
-
-## Room types and furniture
-
-Being built (started 2026-12-17); needed for the cards above. Each room on
-the plan gets a type, chosen in the plan editor: kitchen, bathroom,
-toilet, bedroom, living room, study, hall or other. Choosing a type
-suggests the room's name (the type's name, filled in when the name is
-empty or still a suggestion, and editable as always) and its furniture:
-the type's stock set, shown as a list to tick, so pieces can be left out
-or added from the other types. The furniture is fitted to the room's real
-shape when drawn; nothing is placed by hand. The suggested sets:
-
-| Type        | Furniture                                                   |
-| ----------- | ----------------------------------------------------------- |
-| Kitchen     | counter with sink, stove and oven, fridge, table and chairs |
-| Bathroom    | bathtub or shower, sink with mirror, toilet                 |
-| Toilet      | toilet, small sink                                          |
-| Bedroom     | bed, nightstands, wardrobe                                  |
-| Living room | sofa, armchair, coffee table, shelves                       |
-| Study       | desk and chair, bookshelf                                   |
-| Hall        | coat rack, shoe rack, mat                                   |
-| Other       | none                                                        |
-
-A task gets a target: a piece of its room's furniture, the floor, the
-room's windows or doors (already on the plan), or none. It is guessed from
-the task's name ("tub", "bed", "oven", "floor", "windows") and can be
-changed in the task form. Rooms of type "other", and tasks for the whole
-house, show the plan without furniture.
-
-The estate's plan gets a "Show furniture" switch, a per-device choice
-saved with the other UI choices in `holly.ui` (decided 2026-12-17).
-
-Saved format: optional fields only, `type` and `furniture` (the ticked
-pieces) on a room in `plan/main` and `target` on a task; missing means
-"other", no furniture and no target, so old backups keep importing. To decide when it is built: how the furniture is fitted
-into L-shaped and very small rooms (what is left out when it doesn't fit),
-and whether the switch starts on or off.
 
 ## Focus sessions (pomodoro)
 
@@ -147,6 +111,35 @@ when time is up (the screen may be off on the phone).
   while one is offline keeps whichever syncs last; and a device that opens
   with yesterday's list in its offline copy may draft a new list before
   the server's arrives, replacing one drafted elsewhere that morning.
+- Room types and furniture (2026-12-18). In the plan editor, + Room and
+  Room… open a form for the room's kind (kitchen, bathroom, toilet,
+  bedroom, living room, study, hall or other), its name and its furniture.
+  Choosing a kind suggests the name (when the name is empty or another
+  kind's name) and ticks that kind's pieces; any piece can be left out or
+  added from the other kinds. A room with no kind yet gets the one its name
+  suggests. The suggested sets:
+
+  | Kind        | Furniture                                                   |
+  | ----------- | ----------------------------------------------------------- |
+  | Kitchen     | counter with sink, stove and oven, fridge, table and chairs |
+  | Bathroom    | bathtub (or a shower, among the other pieces), sink with mirror, toilet |
+  | Toilet      | toilet, small sink                                          |
+  | Bedroom     | bed, nightstands, wardrobe                                  |
+  | Living room | sofa, armchair, coffee table, shelves                       |
+  | Study       | desk and chair, bookshelf                                   |
+  | Hall        | coat rack, shoe rack, mat                                   |
+  | Other       | none                                                        |
+
+  The pieces are fitted into the room's real shape each time it is drawn:
+  backs to the walls, clear of where doors swing, tall pieces away from
+  windows, the stove by the counter and the nightstands beside the bed;
+  what doesn't fit is left out. The estate draws them, with a Hide
+  furniture / Show furniture switch (per device, on to start with). A task
+  has a "What needs care" choice in its form: the floor, the windows, the
+  doors, a piece of its room, or nothing; left alone, it is guessed from
+  the name ("Scrub the tub" → the bathtub). Nothing shows the target yet:
+  it is for the cards of Drafting the day. Saved: optional `type` and
+  `furniture` on a room, `target` on a task; old backups import as before.
 
 ## Fixed during the port
 

@@ -95,9 +95,14 @@ test('plan editor: add a room, a window, save', async ({ page }) => {
   await tap(page, '#tab-rooms');
   await tap(page, '[data-edit-plan]');
   await tap(page, '#ed-add');
-  await page.locator('#dlg-in').fill('Kitchen');
-  await answer(page, 'Add room');
+  /* choosing the kind of room suggests its name and furniture */
+  await tap(page, '[data-type="kitchen"]');
+  await expect(page.locator('#r-name')).toHaveValue('Kitchen');
+  await expect(page.locator('.piece-pick input:checked')).toHaveCount(4);
+  await tap(page, '[data-piece="fridge"]');
+  await tap(page, '#r-save');
   await expect(page.locator('#ed-svg .eroom')).toHaveCount(1);
+  await expect(page.locator('#ed-svg .piece').first()).toBeAttached();
 
   /* place a window: tap the button, then tap the room's top wall */
   await tap(page, '#ed-win');
@@ -108,9 +113,40 @@ test('plan editor: add a room, a window, save', async ({ page }) => {
 
   await tap(page, '#ed-save');
   await expect(page.locator('svg.plan g.room')).toHaveCount(1);
-  const plan = (await saved(page)).plan as { main: { rooms: unknown[]; features: unknown[] } };
+  const plan = (await saved(page)).plan as {
+    main: { rooms: Array<{ type?: string; furniture?: string[] }>; features: unknown[] };
+  };
   expect(plan.main.rooms).toHaveLength(1);
+  expect(plan.main.rooms[0].type).toBe('kitchen');
+  expect(plan.main.rooms[0].furniture).toEqual(['counter', 'stove', 'table']);
   expect(plan.main.features).toHaveLength(1);
+
+  /* The estate draws the furniture, and can hide it */
+  await expect(page.locator('svg.plan .piece').first()).toBeAttached();
+  await tap(page, '[data-furniture]');
+  await expect(page.locator('svg.plan .piece')).toHaveCount(0);
+  await expect(page.locator('[data-furniture]')).toHaveText('Show furniture');
+  await expectNoErrors(errors);
+});
+
+test('a room without a kind gets one suggested from its name', async ({ page }) => {
+  const errors = await openWith(page, SAMPLE);
+  await tap(page, '#tab-rooms');
+  await expect(page.locator('[data-furniture]')).toHaveCount(0);
+  await tap(page, '[data-edit-plan]');
+  await tap(page, '#ed-svg [data-h="r:bath"]');
+  await tap(page, '#ed-room');
+  await expect(page.locator('[data-type="bathroom"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#r-name')).toHaveValue('Bathroom');
+  await tap(page, '#r-save');
+  await tap(page, '#ed-save');
+  await expect(page.locator('svg.plan g.room[data-room="bath"] .piece')).toHaveCount(3);
+
+  /* a task in that room guesses what it is about */
+  await tap(page, '[data-new]');
+  await page.locator('#f-room').selectOption('bath');
+  await page.locator('#f-name').fill('Scrub the tub');
+  await expect(page.locator('#f-target option').first()).toHaveText('Guess: Bathtub');
   await expectNoErrors(errors);
 });
 

@@ -84,9 +84,17 @@
       ppu,
       selectedRoom: ui.room,
       status: (id) => groupStatus(tasksIn(id), app.now),
+      furniture: ui.furniture,
     });
     return { viewBox: viewBox.join(' '), svg };
   });
+
+  const hasFurniture = $derived(planRooms.some((room) => room.furniture?.length));
+
+  function toggleFurniture(): void {
+    ui.furniture = !ui.furniture;
+    saveUi();
+  }
 
   function choose(id: string): void {
     ui.room = id;
@@ -155,6 +163,14 @@
       <span><i class="swatch"></i>dark</span>
       <span><i style="width:14px;height:4px;background:var(--window)"></i>window</span>
       <span><i style="width:14px;height:4px;background:var(--door)"></i>door</span>
+      {#if hasFurniture}
+        <button
+          class="chip sm furniture-switch"
+          data-furniture
+          aria-pressed={ui.furniture}
+          onclick={toggleFurniture}>{ui.furniture ? 'Hide furniture' : 'Show furniture'}</button
+        >
+      {/if}
     </div>
   {:else}
     <div class="empty">

@@ -80,14 +80,20 @@ Code and saved data keep the plain names: `points`/`pts`, `cats`, `rooms`.
 The saved format must not break (existing backups must keep importing):
 
 - `tasks/{id}`: `{name, room, cat, every, unit: 'd'|'w'|'m'|'y', pts, done:
-number[] (ms), created}`. `unit 'y'` means _times_ a year. Old category
-  ids `windows`/`doors` are mapped to `glass`/`surfaces` on load.
-- `plan/main`: `{rooms: [{id, name, pts: [[x,y]…]}], features: [{id, type:
-'window'|'door', x1, y1, x2, y2}], updated}` — rooms are rectilinear
-  polygons on a whole-unit grid; features lie on walls.
+number[] (ms), created, target?}`. `unit 'y'` means _times_ a year. Old
+  category ids `windows`/`doors` are mapped to `glass`/`surfaces` on load.
+  `target` (what the task is about: a piece id, `floor`, `windows`,
+  `doors` or `none`) is optional; missing or `''` means guessed from the
+  name (`guessTarget`).
+- `plan/main`: `{rooms: [{id, name, pts: [[x,y]…], type?, furniture?}],
+features: [{id, type: 'window'|'door', x1, y1, x2, y2}], updated}` —
+  rooms are rectilinear polygons on a whole-unit grid; features lie on
+  walls. A room's `type` and `furniture` (piece ids) are optional; unknown
+  ids are ignored. Furniture positions are never saved: they are fitted
+  into the room each time it is drawn (`lib/plan/furniture.ts`).
 - `today/current`: `{date: 'YYYY-MM-DD', budget, ids}`.
 - `meta/categories`: `{items: [{id, name}]}` (missing → the defaults).
-- UI choices (tab, room, category, hide never-done) are per device in
+- UI choices (tab, room, category, hide never-done, show furniture) are per device in
   localStorage `holly.ui` (read from `home-rounds.ui` if that is all
   there is).
 - The day counter, lamps, keys and staff notes (`lib/house.ts`) are
@@ -132,6 +138,12 @@ npm run icons      PNG icons from public/icon.svg
   `lib/plan/edit.ts` and `geometry.ts`.
 - Room labels are measured with the web font (Courier Prime); `main.ts`
   clears the label cache when the font arrives.
+- Room types and furniture: `lib/plan/furniture.ts` has the types, the
+  pieces, the fitting (`arrangeRoom`: backs to walls, clear of door
+  swings, tall pieces off windows, what doesn't fit left out; cached) and
+  the guesses (`guessRoomType`, `guessTarget`); `furniture-draw.ts` draws
+  the pieces. The plan editor's Room… button and + Room open
+  `components/RoomSheet.svelte`.
 - `lib/house.ts` — the house's own touches, pure functions: `dayNumber`,
   `countLamps`, `keysEarned`, `staffNote` (which note shows on Draft the
   day, and when the sealed letter does). `components/StaffNote.svelte`
@@ -139,6 +151,7 @@ npm run icons      PNG icons from public/icon.svg
 
 Tests: `tests/smoke.spec.ts` with made-up data in `tests/sample-backup.json`
 (not real data). `tests/helpers.ts` taps like a phone.
+`tests/furniture.spec.ts` tests the fitting and guessing as plain functions.
 
 ## Google backend: Firebase (Hosting, sign-in and sync)
 

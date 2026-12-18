@@ -1,5 +1,7 @@
 import { countLabel, type GroupStatus } from '../tasks';
 import { esc } from '../text';
+import { arrangeRoom } from './furniture';
+import { drawFurniture } from './furniture-draw';
 import { placeLabel, polygonPath, type Feature, type Room } from './geometry';
 
 /* Draws the floor plan as SVG markup (a string), for the Rooms tab and for
@@ -22,6 +24,8 @@ const COUNT_WEIGHT = 400;
 /** Canvas measurements run slightly narrow compared with SVG text. */
 const MEASURE_FUDGE = 1.04;
 const FALLBACK_CHAR_WIDTH = 0.62;
+/** Over furniture, labels get a rim of blueprint blue this wide (screen pixels). */
+const HALO_PX = 3;
 
 let measureContext: CanvasRenderingContext2D | null = null;
 
@@ -58,6 +62,8 @@ export interface PlanDrawing {
   status?: (roomId: string) => GroupStatus;
   /** edit mode: what is selected */
   selection?: EditorSelection;
+  /** draw each room's furniture */
+  furniture?: boolean;
 }
 
 interface LabelVariant {
@@ -132,7 +138,13 @@ function labelVariants(
   return variants;
 }
 
-function roomLabel(room: Room, variants: LabelVariant[], edit: boolean, ppu: number): string {
+function roomLabel(
+  room: Room,
+  variants: LabelVariant[],
+  edit: boolean,
+  ppu: number,
+  halo: boolean,
+): string {
   const spot = placeLabel(room.pts, variants, edit ? 1 : 0.5, LABEL_MARGIN);
   if (!spot) {
     return '';
@@ -140,10 +152,12 @@ function roomLabel(room: Room, variants: LabelVariant[], edit: boolean, ppu: num
   const variant = variants[spot.variant];
   const nameSize = (NAME_FONT_PX / ppu) * variant.scale;
   const countSize = (COUNT_FONT_PX / ppu) * variant.scale;
+  /* a rim of blueprint blue keeps the label readable over furniture */
+  const rim = halo ? ` class="halo" style="stroke-width:${HALO_PX / ppu}px"` : '';
   if (variant.kind === 'two') {
     return (
-      `<text class="rl" x="${spot.x}" y="${spot.y - 0.18 * nameSize}" text-anchor="middle" style="font-size:${nameSize}px">${esc(variant.name)}</text>` +
-      `<text class="rc num" x="${spot.x}" y="${spot.y + 0.98 * nameSize}" text-anchor="middle" style="font-size:${countSize}px">${esc(variant.sub)}</text>`
+      `<g${rim}><text class="rl" x="${spot.x}" y="${spot.y - 0.18 * nameSize}" text-anchor="middle" style="font-size:${nameSize}px">${esc(variant.name)}</text>` +
+      `<text class="rc num" x="${spot.x}" y="${spot.y + 0.98 * nameSize}" text-anchor="middle" style="font-size:${countSize}px">${esc(variant.sub)}</text></g>`
     );
   }
   const namePart = variant.name ? `<tspan class="rl">${esc(variant.name)}</tspan>` : '';
@@ -151,7 +165,7 @@ function roomLabel(room: Room, variants: LabelVariant[], edit: boolean, ppu: num
   const subPart = variant.sub
     ? `<tspan class="rc num" dx="${gap}" style="font-size:${countSize}px">${esc(variant.sub)}</tspan>`
     : '';
-  return `<text x="${spot.x}" y="${spot.y + 0.36 * nameSize}" text-anchor="middle" style="font-size:${nameSize}px">${namePart}${subPart}</text>`;
+  return `<g${rim}><text x="${spot.x}" y="${spot.y + 0.36 * nameSize}" text-anchor="middle" style="font-size:${nameSize}px">${namePart}${subPart}</text></g>`;
 }
 
 function drawRoom(room: Room, drawing: PlanDrawing): string {
@@ -173,9 +187,13 @@ function drawRoom(room: Room, drawing: PlanDrawing): string {
   }
   /* capitals on the plan, as on a blueprint; the editor shows names as typed */
   const shown = edit ? name : name.toUpperCase();
+  const pieces = drawing.furniture ? arrangeRoom(room, drawing.features) : [];
+  const furniture = pieces.length
+    ? `<g class="furniture" aria-hidden="true">${drawFurniture(pieces)}</g>`
+    : '';
   const variants = labelVariants(shown, full, short, edit, drawing.ppu);
-  const label = roomLabel(room, variants, edit, drawing.ppu);
-  return `<g class="${className}" ${attributes}><path class="shape" vector-effect="non-scaling-stroke" d="${polygonPath(room.pts)}"/>${label}</g>`;
+  const label = roomLabel(room, variants, edit, drawing.ppu, pieces.length > 0);
+  return `<g class="${className}" ${attributes}><path class="shape" vector-effect="non-scaling-stroke" d="${polygonPath(room.pts)}"/>${furniture}${label}</g>`;
 }
 
 function drawFeature(feature: Feature, drawing: PlanDrawing): string {

@@ -1,6 +1,7 @@
 import { database, DbError, local, onDatabase, type DocRef } from './db';
 import { countLamps, type Lamps } from './house';
-import type { Plan } from './plan/geometry';
+import { piecesOf, type PieceId } from './plan/furniture';
+import type { Plan, Room } from './plan/geometry';
 import { groupStatus, isNew, makeId, normalizeTask, pointsOf, type Task } from './tasks';
 import { clampBudget, DEFAULT_BUDGET, dayKey, doneToday, pickToday, type TodayPlan } from './today';
 import { dialog } from './ui/dialog.svelte';
@@ -68,6 +69,8 @@ export const ui = $state({
   room: null as string | null,
   cat: null as string | null,
   hideNew: false,
+  /** draw the furniture on The estate's plan */
+  furniture: true,
   overlay: null as Overlay,
 });
 
@@ -85,6 +88,7 @@ function loadUi(): void {
     ui.room = saved.room ?? null;
     ui.cat = saved.cat ?? null;
     ui.hideNew = Boolean(saved.hideNew);
+    ui.furniture = saved.furniture !== false;
   } catch {
     /* nothing remembered: defaults */
   }
@@ -92,8 +96,8 @@ function loadUi(): void {
 
 export function saveUi(): void {
   try {
-    const { tab, room, cat, hideNew } = ui;
-    localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({ tab, room, cat, hideNew }));
+    const { tab, room, cat, hideNew, furniture } = ui;
+    localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({ tab, room, cat, hideNew, furniture }));
   } catch {
     /* private mode: just not remembered */
   }
@@ -110,6 +114,12 @@ export function rooms(): RoomInfo[] {
       short: (room.name || '').replace(/\s+room$/i, '').slice(0, 4),
     }))
     .concat([WHOLE_HOME]);
+}
+
+/** The furniture of a room on the plan (none for the whole home). */
+export function roomPieces(id: string): PieceId[] {
+  const room = app.plan?.rooms.find((other) => other.id === id);
+  return room ? piecesOf(room) : [];
 }
 
 export function roomName(id: string): string {
@@ -468,9 +478,22 @@ export interface RoomDeletion {
   action: 'home' | 'delete';
 }
 
+/** A room as saved: the optional type and furniture only when there are any. */
+function savedRoom(room: Room): Room {
+  const saved: Room = { id: room.id, name: room.name, pts: room.pts };
+  if (room.type) {
+    saved.type = room.type;
+  }
+  const pieces = piecesOf(room);
+  if (pieces.length) {
+    saved.furniture = pieces;
+  }
+  return saved;
+}
+
 export async function savePlan(plan: Plan, deletions: RoomDeletion[]): Promise<boolean> {
   const saved: Plan = {
-    rooms: plan.rooms.map((room) => ({ id: room.id, name: room.name, pts: room.pts })),
+    rooms: plan.rooms.map(savedRoom),
     features: plan.features,
     updated: Date.now(),
   };

@@ -504,6 +504,37 @@ button {
   vertical-align: middle;
   margin-right: 5px;
 }
+.legend .furniture-switch {
+  margin: 0 0 0 auto;
+  min-height: 30px;
+  padding: 4px 12px;
+  font-size: var(--tiny);
+}
+/* furniture: thin blueprint lines over the room's lamp light */
+.furniture {
+  pointer-events: none;
+}
+.furniture .piece > * {
+  fill: var(--plan);
+  fill-opacity: 0.55;
+  stroke: var(--plan-ink);
+  stroke-opacity: 0.75;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.furniture .piece > line {
+  fill: none;
+}
+.furniture .piece > .weave {
+  fill: none;
+  stroke-dasharray: 2 2;
+}
+/* labels over furniture get a rim of blueprint blue */
+.halo text {
+  stroke: var(--plan);
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
 .chip {
   display: inline-flex;
   align-items: center;
@@ -830,6 +861,42 @@ select:focus {
   outline: 2px solid var(--accent);
   outline-offset: 0;
   border-color: transparent;
+}
+/* the room details form */
+.room-types {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.room-types .pbtn {
+  font-size: var(--small);
+  font-weight: 500;
+  padding: 4px;
+}
+.piece-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2px 10px;
+}
+.piece-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-size: var(--body);
+  color: var(--ink);
+}
+.piece-pick input {
+  width: 20px;
+  min-height: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--accent);
+}
+.more-pieces {
+  align-self: flex-start;
+  padding: 6px 12px;
+  font-size: var(--small);
 }
 .row2 {
   display: grid;

@@ -10,6 +10,10 @@ export interface Room {
   name: string;
   /** corners in order; every wall is horizontal or vertical */
   pts: Point[];
+  /** what kind of room it is (furniture.ts); missing means 'other' */
+  type?: string;
+  /** the pieces of furniture drawn in it (ids from furniture.ts) */
+  furniture?: string[];
 }
 
 export interface Feature {
@@ -236,7 +240,13 @@ export function glueToWall(
 }
 
 /** Does the rectangle fit inside the room without any wall cutting through it? */
-function rectangleFits(points: Point[], x0: number, y0: number, x1: number, y1: number): boolean {
+export function rectangleFits(
+  points: Point[],
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+): boolean {
   const cornersInside =
     isInside(points, x0 + EPSILON, y0 + EPSILON) &&
     isInside(points, x1 - EPSILON, y0 + EPSILON) &&
@@ -264,7 +274,7 @@ function rectangleFits(points: Point[], x0: number, y0: number, x1: number, y1: 
   return true;
 }
 
-function distanceToWalls(points: Point[], x: number, y: number): number {
+export function distanceToWalls(points: Point[], x: number, y: number): number {
   let distance = Infinity;
   for (let i = 0; i < points.length; i++) {
     distance = Math.min(

@@ -9,6 +9,7 @@
   import {
     app,
     newCategory,
+    roomPieces,
     rooms,
     taskById,
     ui,
@@ -24,6 +25,13 @@
     type FrequencyUnit,
     type Task,
   } from '../lib/tasks';
+  import {
+    guessTarget,
+    isTarget,
+    ROOM_PARTS,
+    targetName,
+    type Target,
+  } from '../lib/plan/furniture';
   import { dialog, dialogState } from '../lib/ui/dialog.svelte';
   import { toast } from '../lib/ui/toast.svelte';
 
@@ -54,6 +62,8 @@
   let every = $state(String(original?.every ?? 1));
   let unit = $state<FrequencyUnit>(original?.unit ?? 'w');
   let points = $state(original ? pointsOf(original) : pointsOf({} as Task));
+  /* what the task is about; '' means guessed from its name */
+  let target = $state<string>(original && isTarget(original.target) ? original.target : '');
   let saving = $state(false);
   let namePlaceholder = $state('Wipe the mirror');
   let nameInput = $state<HTMLInputElement>();
@@ -62,6 +72,16 @@
   const live = $derived(id ? taskById(id) : undefined);
   const history = $derived(live ? doneList(live).slice().reverse() : []);
   const everyCount = $derived(Math.max(1, parseInt(every, 10) || 1));
+  const pieces = $derived(roomPieces(room));
+  const guessed = $derived(guessTarget(name, pieces));
+  /* the room's parts and furniture; a chosen target the room no longer has stays listed */
+  const targetOptions = $derived.by(() => {
+    const options: Target[] = [...ROOM_PARTS.map((part) => part.id), ...pieces, 'none'];
+    if (target && !options.includes(target as Target)) {
+      options.splice(options.length - 1, 0, target as Target);
+    }
+    return options;
+  });
   const localNow = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000)
     .toISOString()
     .slice(0, 16);
@@ -101,12 +121,23 @@
     }
     saving = true;
     const giveBack = setTimeout(() => (saving = false), SAVE_TIMEOUT_MS);
-    const fields = { name: trimmed, room, cat: category, pts: points, every: everyCount, unit };
+    const fields: Partial<Task> = {
+      name: trimmed,
+      room,
+      cat: category,
+      pts: points,
+      every: everyCount,
+      unit,
+    };
+    /* saved only once chosen; '' then puts it back to the guess */
+    if (target || original?.target) {
+      fields.target = target;
+    }
     let ok: boolean;
     if (isNew) {
       const newId = makeId(trimmed, 40, 5, 'task');
       ok = await writeTask(newId, (ref) =>
-        ref.set({ ...fields, id: newId, done: [], created: Date.now() }),
+        ref.set({ ...fields, id: newId, done: [], created: Date.now() } as Task),
       );
     } else {
       ok = await writeTask(id!, (ref) => ref.update(fields));
@@ -212,6 +243,15 @@
           <option value={NEW_CATEGORY}>+ New category…</option>
         </select>
       </div>
+    </div>
+    <div class="field">
+      <label for="f-target">What needs care</label>
+      <select id="f-target" bind:value={target}>
+        <option value="">Guess: {targetName(guessed)}</option>
+        {#each targetOptions as option (option)}
+          <option value={option}>{targetName(option)}</option>
+        {/each}
+      </select>
     </div>
     <div class="field">
       <span class="lbl">How often</span>

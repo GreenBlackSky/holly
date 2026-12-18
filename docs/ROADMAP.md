@@ -109,8 +109,8 @@ when time is up (the screen may be off on the phone).
   furniture / Show furniture switch (per device, on to start with). A task
   has a "What needs care" choice in its form: the floor, the windows, the
   doors, a piece of its room, or nothing; left alone, it is guessed from
-  the name ("Scrub the tub" → the bathtub). Nothing shows the target yet:
-  it is for the cards of Drafting the day. Saved: optional `type` and
+  the name ("Scrub the tub" → the bathtub). The cards of Drafting the day
+  draw it in gold. Saved: optional `type` and
   `furniture` on a room, `target` on a task; old backups import as before.
 
 ## Fixed during the port

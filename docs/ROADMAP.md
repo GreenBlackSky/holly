@@ -8,10 +8,13 @@ Not to be implemented until asked. Today the whole list is picked at once
 (`pickToday` in `lib/today.ts`, run by `ensureToday` each morning and by
 Redraft). Instead, the day is drafted a card at a time:
 
-- **The deal.** The house deals three task cards. You take one; it joins
-  the day's list and its steps count against the budget. Three new cards
-  are dealt, and so on until the budget is full or nothing left fits. Cards
-  are drawn from the same pool and with the same weights as today: tasks
+- **The deal.** The house deals three task cards. You take any of them —
+  one, two or all three (decided 2026-12-18); each card taken joins the
+  day's list at once and its steps count against the budget, and the rest
+  stay on the table. A card that no longer fits the steps left is shown
+  as too big and can't be taken. When the table is empty, or nothing on it
+  fits, three new cards are dealt; Redraft deals them sooner. This goes on
+  until the budget is full or nothing left fits. Cards are drawn from the same pool and with the same weights as today: tasks
   at least a third of the way through their interval, more likely the more
   overdue, and never one bigger than the steps still free. If fewer than
   three fit, fewer are dealt.
@@ -20,9 +23,8 @@ Redraft). Instead, the day is drafted a card at a time:
   random by weight. At most one never-done task is dealt per hand.
 - **What is placed for you.** As now, tasks already done today and free
   tasks (0 steps) that are due go on the list without a card.
-- **Redraft** deals three new cards in place of the current hand (the
-  cards passed over go back into the pool, but not into the very next
-  deal). It no longer throws away cards already taken. It can be used as
+- **Redraft** deals three new cards in place of the ones still on the table
+  (those go back into the pool, but not into the very next deal). It no longer throws away cards already taken. It can be used as
   often as you like (decided 2026-12-17).
 - **Stopping early.** "Enough for today" ends the draft under budget. Add a
   task… (the picker) stays for choosing a particular task outside the deal.

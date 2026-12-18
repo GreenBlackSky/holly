@@ -1134,6 +1134,15 @@ select:focus {
   flex: none;
   accent-color: var(--accent);
 }
+.default-list {
+  margin: 10px 0 14px;
+}
+.default-list .piece-pick {
+  min-height: 52px;
+}
+.default-list .hint {
+  display: block;
+}
 .more-pieces {
   align-self: flex-start;
   padding: 6px 12px;

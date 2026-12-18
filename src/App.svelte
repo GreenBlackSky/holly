@@ -5,6 +5,7 @@
   re-draws this file.
 -->
 <script lang="ts">
+  import DefaultTasksSheet from './components/DefaultTasksSheet.svelte';
   import Dialog from './components/Dialog.svelte';
   import PlanEditor from './components/PlanEditor.svelte';
   import TaskSheet from './components/TaskSheet.svelte';
@@ -112,6 +113,8 @@
     <TodayPicker />
   {:else if ui.overlay?.kind === 'editor'}
     <PlanEditor />
+  {:else if ui.overlay?.kind === 'defaults'}
+    <DefaultTasksSheet room={ui.overlay.room} />
   {/if}
 </div>
 <Dialog />

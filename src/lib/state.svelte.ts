@@ -1,8 +1,10 @@
 import { database, DbError, local, onDatabase, type DocRef } from './db';
+import type { DefaultTask } from './default-tasks';
 import { countLamps, type Lamps } from './house';
 import { piecesOf, type PieceId } from './plan/furniture';
 import type { Plan, Room } from './plan/geometry';
 import { groupStatus, isNew, makeId, normalizeTask, pointsOf, type Task } from './tasks';
+import { plural } from './text';
 import {
   canDeal,
   clampBudget,
@@ -51,7 +53,12 @@ export type Tab = 'today' | 'list' | 'cats' | 'rooms' | 'stats';
 
 /** What covers the page, if anything (forms take over the page instead of floating). */
 export type Overlay =
-  { kind: 'task'; id: string | null } | { kind: 'picker' } | { kind: 'editor' } | null;
+  | { kind: 'task'; id: string | null }
+  | { kind: 'picker' }
+  | { kind: 'editor' }
+  /** the default tasks for a room, or for the whole home */
+  | { kind: 'defaults'; room: string }
+  | null;
 
 /* ---------------- state ---------------- */
 
@@ -472,6 +479,41 @@ export async function markDone(id: string): Promise<void> {
       await writeTask(id, (ref) =>
         ref.update({ done: (current.done ?? []).filter((other) => other !== time) }),
       );
+    }
+  });
+}
+
+/* ---------------- default tasks ---------------- */
+
+/** Add the picked default tasks to a room (or the whole home), with an Undo. */
+export async function addDefaultTasks(roomId: string, picked: DefaultTask[]): Promise<void> {
+  /* a millisecond apart, so they are numbered in the order shown */
+  const firstCreated = Date.now() - picked.length;
+  const added: string[] = [];
+  for (const [index, { name, cat, every, unit, pts, target }] of picked.entries()) {
+    const id = makeId(name, 40, 5, 'task');
+    const known = app.categories.some((category) => category.id === cat);
+    const task: Task = {
+      id,
+      name,
+      room: roomId,
+      /* a kind of work the user has deleted falls back to their first */
+      cat: known ? cat : app.categories[0].id,
+      every,
+      unit,
+      pts,
+      target,
+      done: [],
+      created: firstCreated + index,
+    };
+    if (!(await writeTask(id, (ref) => ref.set(task)))) {
+      return;
+    }
+    added.push(id);
+  }
+  toast(`${plural(added.length, 'task')} added to ${roomName(roomId)}`, async () => {
+    for (const id of added) {
+      await writeTask(id, (ref) => ref.delete());
     }
   });
 }

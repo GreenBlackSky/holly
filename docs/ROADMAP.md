@@ -76,6 +76,13 @@ when time is up (the screen may be off on the phone).
   while one is offline keeps whichever syncs last; and a device that opens
   with yesterday's list in its offline copy may draft a new list before
   the server's arrives, replacing one drafted elsewhere that morning.
+- Default tasks (2026-12-18). On The estate, "Default tasks…" under the
+  chosen room's list (or the whole home's) offers the usual tasks it
+  doesn't have yet, with how often and how many steps; untick any, add the
+  rest at once, Undo takes them back. A room's list follows its kind, its
+  furniture, and whether it has windows and doors; a room with no kind goes
+  by its name. Pet tasks are offered for the whole home, not ticked. The
+  lists are in `lib/default-tasks.ts`; the tasks added are ordinary ones.
 - Room types and furniture (2026-12-18). In the plan editor, + Room and
   Room… open a form for the room's kind (kitchen, bathroom, toilet,
   bedroom, living room, study, hall or other), its name and its furniture.

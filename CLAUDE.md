@@ -158,11 +158,16 @@ npm run icons      PNG icons from public/icon.svg
   `redraft`, `endDraft`, `resumeDraft`, `draftForMe`, which runs
   `pickToday`). A card is `components/DraftCard.svelte`, its drawing
   `lib/plan/card.ts`, its kind symbol `lib/kinds.ts`.
+- Default tasks: `lib/default-tasks.ts` (pure) lists them by room kind,
+  furniture, windows and doors, and for the whole home;
+  `components/DefaultTasksSheet.svelte` (overlay `defaults`, opened from
+  The estate) offers those a room doesn't have yet, by name.
 
 Tests: `tests/smoke.spec.ts` with made-up data in `tests/sample-backup.json`
 (not real data). `tests/helpers.ts` taps like a phone.
 `tests/furniture.spec.ts` tests the fitting and guessing as plain functions,
-`tests/today.spec.ts` the dealing (with a seeded random).
+`tests/today.spec.ts` the dealing (with a seeded random),
+`tests/default-tasks.spec.ts` the default tasks.
 
 ## Google backend: Firebase (Hosting, sign-in and sync)
 

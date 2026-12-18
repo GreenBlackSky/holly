@@ -7,6 +7,7 @@
   import AddButton from '../components/AddButton.svelte';
   import ScreenHeader from '../components/ScreenHeader.svelte';
   import TaskRows from '../components/TaskRows.svelte';
+  import { missingDefaults } from '../lib/default-tasks';
   import { boundingBox } from '../lib/plan/geometry';
   import { renderPlan } from '../lib/plan/render';
   import {
@@ -55,6 +56,10 @@
   const planRooms = $derived(app.plan?.rooms ?? []);
   const homeGroup = $derived(groupStatus(tasksIn(WHOLE_HOME.id), app.now));
   const list = $derived(tasksIn(ui.room ?? WHOLE_HOME.id));
+  /* any default tasks this room doesn't have yet? */
+  const hasDefaults = $derived(
+    missingDefaults(app.plan, ui.room ?? WHOLE_HOME.id, app.tasks).length > 0,
+  );
   const lampCount = $derived(lamps());
   const lampLine = $derived(
     lampCount.total
@@ -184,4 +189,14 @@
   <h2>{roomName(ui.room ?? WHOLE_HOME.id)}</h2>
   <span class="sub num">{plural(list.length, 'task')}</span>
 </div>
-<TaskRows {list} hideRoom emptyText="No tasks in this room yet." />
+<TaskRows {list} hideRoom emptyText="No tasks here yet." />
+{#if app.loaded && app.planLoaded && hasDefaults}
+  <div class="actions" style="margin-top:12px">
+    <button
+      class="btn"
+      data-defaults
+      onclick={() => (ui.overlay = { kind: 'defaults', room: ui.room ?? WHOLE_HOME.id })}
+      >Default tasks…</button
+    >
+  </div>
+{/if}

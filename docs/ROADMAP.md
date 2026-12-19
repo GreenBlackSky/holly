@@ -23,6 +23,17 @@ when time is up (the screen may be off on the phone).
 
 ## Changed since the port
 
+- Steps the house needs (2026-12-19): the steps a day the list asks for are
+  worked out from the tasks (steps over days between, added up), and the day
+  is drafted by that, plus about 10% spare and never less than the biggest
+  task. There is no lasting budget setting any more: the steps button on
+  Draft the day changes today only. The ledger shows the load by room or by
+  kind of work, with the heaviest tasks of each; Kinds of work and The
+  estate show it per kind and per room; All tasks says what the list asks
+  for, and warns when that is much more or much less than the steps really
+  done a day over the last 30 days (after two weeks of a list). Keys are
+  checked against each day's own number, now saved (`budgets/{date}`); days
+  before this go by the old setting.
 - The daily note from the staff on Draft the day is gone (2026-12-19): it
   took space and said little. The sealed letter still comes on its rare day.
 - Drafting the day (2026-12-18): the day is drafted a card at a time

@@ -20,6 +20,7 @@
     visibleTasks,
     WHOLE_HOME,
   } from '../lib/state.svelte';
+  import { loadOf, loadText } from '../lib/load';
   import { countLabel, groupStatus, sortKey } from '../lib/tasks';
   import { plural } from '../lib/text';
 
@@ -56,6 +57,10 @@
   const planRooms = $derived(app.plan?.rooms ?? []);
   const homeGroup = $derived(groupStatus(tasksIn(WHOLE_HOME.id), app.now));
   const list = $derived(tasksIn(ui.room ?? WHOLE_HOME.id));
+  /* steps a day, never-done tasks included even when hidden: the same sum as The ledger's */
+  const load = $derived(
+    loadText(loadOf(app.tasks.filter((task) => task.room === (ui.room ?? WHOLE_HOME.id)))),
+  );
   /* any default tasks this room doesn't have yet? */
   const hasDefaults = $derived(
     missingDefaults(app.plan, ui.room ?? WHOLE_HOME.id, app.tasks).length > 0,
@@ -187,7 +192,7 @@
 
 <div class="section-title">
   <h2>{roomName(ui.room ?? WHOLE_HOME.id)}</h2>
-  <span class="sub num">{plural(list.length, 'task')}</span>
+  <span class="sub num">{plural(list.length, 'task')} · {load} steps a day</span>
 </div>
 <TaskRows {list} hideRoom emptyText="No tasks here yet." />
 {#if app.loaded && app.planLoaded && hasDefaults}

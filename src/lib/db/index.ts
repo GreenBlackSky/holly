@@ -35,7 +35,7 @@ const SIGNED_IN_KEY = 'holly.db.signed-in';
 /** Per uid: fingerprints of this device's documents already handed over. */
 const MERGED_KEY = 'holly.db.merged';
 /** Every collection the app saves (Firestore can't list them). */
-const COLLECTIONS = ['tasks', 'plan', 'today', 'meta'];
+const COLLECTIONS = ['tasks', 'plan', 'today', 'meta', 'budgets'];
 
 /* Data saved under the old name's key is copied to the new one on first
    start (the old copy is left as it was). */

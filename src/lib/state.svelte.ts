@@ -1,11 +1,14 @@
 import { database, DbError, local, onDatabase, type DocRef } from './db';
 import type { DefaultTask } from './default-tasks';
-import { countLamps, type Lamps } from './house';
+import { countLamps, keysEarned, type Lamps } from './house';
+import { loadOf, loadText, suggestedSteps } from './load';
 import { piecesOf, type PieceId } from './plan/furniture';
 import type { Plan, Room } from './plan/geometry';
 import { groupStatus, isNew, makeId, normalizeTask, pointsOf, type Task } from './tasks';
 import { plural } from './text';
 import {
+  BUDGET_BEFORE,
+  budgetOn,
   canDeal,
   clampBudget,
   dealHand,
@@ -14,6 +17,7 @@ import {
   doneToday,
   pickToday,
   placedForYou,
+  type DayBudget,
   type TodayPlan,
 } from './today';
 import { dialog } from './ui/dialog.svelte';
@@ -69,6 +73,9 @@ export const app = $state({
   planLoaded: false,
   today: null as TodayPlan | null,
   todayLoaded: false,
+  /** past days' budgets by date, plus BUDGET_BEFORE (collection 'budgets') */
+  budgets: {} as Record<string, number>,
+  budgetsLoaded: false,
   categories: DEFAULT_CATEGORIES,
   /** the clock, ticking once a minute so "due in 3 h" stays right */
   now: Date.now(),
@@ -179,8 +186,19 @@ export function todayIds(): string[] {
   return app.today && Array.isArray(app.today.ids) ? app.today.ids : [];
 }
 
+/** Steps to plan today: the estimate from the list, unless changed by hand for today. */
 export function todayBudget(): number {
-  return Number(app.today?.budget) || DEFAULT_BUDGET;
+  const today = app.today;
+  const changed = today?.own && today.date === dayKey(app.now) ? Number(today.budget) : 0;
+  return changed || suggestedSteps(app.tasks);
+}
+
+/** Keys earned: each past day against its own budget, today against today's. */
+export function keys(): number {
+  const today = dayKey(app.now);
+  return keysEarned(app.tasks, (date) =>
+    date === today ? todayBudget() : (budgetOn(app.budgets, date) ?? todayBudget()),
+  );
 }
 
 /* ---------------- loading ---------------- */
@@ -202,6 +220,8 @@ function clearLoaded(): void {
   app.planLoaded = false;
   app.today = null;
   app.todayLoaded = false;
+  app.budgets = {};
+  app.budgetsLoaded = false;
   app.categories = DEFAULT_CATEGORIES;
 }
 
@@ -235,6 +255,12 @@ export function startState(): void {
           app.today = snap.data() ?? null;
         }
         app.todayLoaded = true;
+      }),
+      db.collection<DayBudget>('budgets').onSnapshot((snap) => {
+        app.budgets = Object.fromEntries(
+          snap.docs.map((doc) => [doc.id, Number(doc.data().budget) || DEFAULT_BUDGET]),
+        );
+        app.budgetsLoaded = true;
       }),
       db.doc<{ items: Category[] }>('meta/categories').onSnapshot((snap) => {
         setCategories(snap.exists ? snap.data()?.items : null);
@@ -272,7 +298,26 @@ export async function writeTask(
   }
 }
 
-export async function saveToday(plan: TodayPlan): Promise<void> {
+/** Note a budget for the keys, unless there is one already. */
+async function recordBudget(key: string, budget: number): Promise<void> {
+  if (app.budgets[key] !== undefined) {
+    return;
+  }
+  app.budgets[key] = budget;
+  try {
+    await (await database()).doc<DayBudget>('budgets/' + key).set({ budget });
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+/** Save the day's list. The first list of a new day also records what the
+    last one's budget was. */
+async function saveToday(plan: TodayPlan): Promise<void> {
+  const last = app.today;
+  if (last && last.own !== undefined && last.date < plan.date) {
+    void recordBudget(last.date, last.own ? last.budget : suggestedSteps(app.tasks));
+  }
   app.today = plan;
   try {
     await (await database()).doc<TodayPlan>('today/current').set(plan);
@@ -281,11 +326,34 @@ export async function saveToday(plan: TodayPlan): Promise<void> {
   }
 }
 
+/** Save these tasks as today's list, keeping a budget changed by hand today. */
+function saveTodayIds(ids: string[]): void {
+  const date = dayKey(Date.now());
+  const own = app.today?.date === date && Boolean(app.today.own);
+  const budget = own ? app.today!.budget : suggestedSteps(app.tasks);
+  void saveToday({ date, budget, ids, own });
+}
+
+/** A list saved while the budget was still a lasting setting: keep that
+    number for the keys of the days so far, and go by the estimate from now on. */
+function leaveOldBudget(today: TodayPlan): void {
+  void recordBudget(BUDGET_BEFORE, Number(today.budget) || DEFAULT_BUDGET);
+  void saveToday({ ...today, budget: suggestedSteps(app.tasks), own: false });
+}
+
 /** On a new day, start a fresh list to draft: only what is placed without a
     card (done today already, free tasks that are due). Safe to call any time. */
 export function ensureToday(): void {
-  if (!app.loaded || !app.tasks.length || !app.todayLoaded) {
+  if (!app.loaded || !app.tasks.length || !app.todayLoaded || !app.budgetsLoaded) {
     return;
+  }
+  if (app.today && app.today.own === undefined) {
+    const oldDay = app.today.date !== dayKey(app.now);
+    leaveOldBudget(app.today);
+    if (oldDay) {
+      /* that day is covered by the old setting: nothing to record for it */
+      app.today = null;
+    }
   }
   const key = dayKey(app.now);
   if (app.today && app.today.date === key) {
@@ -294,8 +362,9 @@ export function ensureToday(): void {
   table.cards = [];
   void saveToday({
     date: key,
-    budget: todayBudget(),
+    budget: suggestedSteps(app.tasks),
     ids: placedForYou({ all: app.tasks, visible: visibleTasks(), keep: [], now: Date.now() }),
+    own: false,
   });
 }
 
@@ -398,43 +467,34 @@ export function resumeDraft(): void {
 
 /** "Draft for me": fill the rest of the budget the old way, at once. */
 export function draftForMe(): void {
-  const now = Date.now();
-  void saveToday({
-    date: dayKey(now),
-    budget: todayBudget(),
-    ids: pickToday({
+  saveTodayIds(
+    pickToday({
       all: app.tasks,
       visible: visibleTasks(),
       budget: todayBudget(),
       keep: todayIds(),
-      now,
+      now: Date.now(),
     }),
-  });
+  );
   table.cards = [];
 }
 
 export function addToToday(id: string): void {
   if (!todayIds().includes(id)) {
-    void saveToday({
-      date: dayKey(Date.now()),
-      budget: todayBudget(),
-      ids: todayIds().concat([id]),
-    });
+    saveTodayIds(todayIds().concat([id]));
   }
 }
 
 export function removeFromToday(id: string): void {
-  void saveToday({
-    date: dayKey(Date.now()),
-    budget: todayBudget(),
-    ids: todayIds().filter((other) => other !== id),
-  });
+  saveTodayIds(todayIds().filter((other) => other !== id));
 }
 
+/** Change the steps for today only; the estimate's own number goes back to it. */
 export async function askBudget(): Promise<void> {
+  const suggested = suggestedSteps(app.tasks);
   const result = await dialog({
-    title: 'Steps for a day',
-    text: 'How many steps do you want to plan for an average day? 1 step is about 5 to 10 minutes.',
+    title: 'Steps for today',
+    text: `Your list needs about ${loadText(loadOf(app.tasks))} steps a day, so ${suggested} are planned. A different number counts for today only. 1 step is about 5 to 10 minutes.`,
     input: String(todayBudget()),
     actions: [
       { label: 'Cancel', value: false },
@@ -445,7 +505,12 @@ export async function askBudget(): Promise<void> {
     return;
   }
   const budget = clampBudget(parseInt(result.text, 10), todayBudget());
-  void saveToday({ date: dayKey(Date.now()), budget, ids: todayIds() });
+  void saveToday({
+    date: dayKey(Date.now()),
+    budget,
+    ids: todayIds(),
+    own: budget !== suggested,
+  });
 }
 
 /* tasks being saved right now, so a double tap does not log twice; nothing

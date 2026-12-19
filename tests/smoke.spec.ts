@@ -61,6 +61,69 @@ test('add a task, tick it off, undo', async ({ page }) => {
   await expectNoErrors(errors);
 });
 
+test('the steps needed: on the ledger, the list, the kinds and the estate', async ({ page }) => {
+  const errors = await openWith(page, SAMPLE);
+  await tap(page, '#tab-list');
+  await expect(page.locator('[data-load-note]')).toContainText('steps a day');
+  await tap(page, '#tab-cats');
+  await expect(page.locator('.tile [data-load]').first()).toHaveText(/^[<\d.]+ steps a day$/);
+  await tap(page, '#tab-rooms');
+  await expect(page.locator('.section-title .sub')).toContainText('steps a day');
+
+  await tap(page, '#tab-stats');
+  const needed = page.locator('[data-needed]');
+  await expect(needed.locator('.kv')).toHaveText(/^\d+\.\d$/);
+  await tap(page, '[data-needed] [data-group]');
+  await expect(needed.locator('.nl').first()).toBeVisible();
+  await tap(page, '[data-needed] [data-by="cat"]');
+  await expect(needed.locator('.nl')).toHaveCount(0);
+  await expect(needed.locator('[data-group]').first()).toBeVisible();
+  await expectNoErrors(errors);
+});
+
+test('steps changed by hand count for that day only; its number is kept for its key', async ({
+  page,
+}) => {
+  const errors = await openWith(page, SAMPLE);
+  await tap(page, '#tab-today');
+  const button = page.locator('[data-budget]');
+  const estimate = await button.textContent();
+  await tap(page, '[data-budget]');
+  await page.locator('#dlg-in').fill('3');
+  await answer(page, 'Save');
+  await expect(button).toHaveText('3 steps');
+  /* adding a task keeps the changed number */
+  await tap(page, '[data-draft-for-me]');
+  await expect(button).toHaveText('3 steps');
+
+  /* the next day: as if the saved list were an earlier day's */
+  await page.evaluate((key) => {
+    const data = JSON.parse(localStorage.getItem(key)!);
+    data.collections.today.current.date = '2026-01-02';
+    localStorage.setItem(key, JSON.stringify(data));
+  }, STORAGE_KEY);
+  await page.reload();
+  await expect(button).toHaveText(estimate!);
+  expect((await saved(page)).budgets['2026-01-02']).toEqual({ budget: 3 });
+  await expectNoErrors(errors);
+});
+
+test('a budget from before the estimate is kept for the keys of those days', async ({ page }) => {
+  const errors = await openWith(page, SAMPLE);
+  await page.evaluate((key) => {
+    const data = JSON.parse(localStorage.getItem(key)!);
+    data.collections.today = { current: { date: '2026-01-02', budget: 7, ids: [] } };
+    delete data.collections.budgets;
+    localStorage.setItem(key, JSON.stringify(data));
+  }, STORAGE_KEY);
+  await page.reload();
+  await page.waitForSelector('nav.tabs');
+  await expect.poll(async () => (await saved(page)).budgets).toEqual({ before: { budget: 7 } });
+  const today = (await saved(page)).today as { current: { own: boolean } };
+  expect(today.current.own).toBe(false);
+  await expectNoErrors(errors);
+});
+
 test('the budget can change, and Draft for me fills it', async ({ page }) => {
   const errors = await openWith(page, SAMPLE);
   await tap(page, '#tab-today');

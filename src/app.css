@@ -997,6 +997,73 @@ svg text {
   text-align: right;
   color: var(--ink-2);
 }
+/* the load: steps a day the house needs, and the note about it on All tasks */
+.needs {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 12px;
+}
+.needs .kv {
+  font-family: var(--display);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.needs .filters {
+  margin: 12px 0 8px;
+}
+.needs .hbar {
+  width: 100%;
+  min-height: 36px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.needs .hbar:focus-visible {
+  outline: 2px solid var(--accent);
+  border-radius: 6px;
+}
+.needs .nl {
+  padding: 5px 0 5px 12px;
+  border-top: 0;
+  color: var(--ink-2);
+}
+.needs .nl .r {
+  color: var(--ink-2);
+}
+.load-line {
+  margin: 0 0 12px;
+  font-size: var(--small);
+  color: var(--ink-2);
+}
+.load-note {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: var(--small);
+}
+.load-note b {
+  display: block;
+  font-size: var(--body);
+  font-weight: 600;
+}
+.load-note .btn {
+  margin-top: 10px;
+}
+.load-note.heavy {
+  background: var(--late-bg);
+}
+.load-note.heavy b {
+  color: var(--late);
+}
+.load-note.light {
+  background: var(--soon-bg);
+}
+.load-note.light b {
+  color: var(--soon);
+}
 .nl {
   display: flex;
   justify-content: space-between;

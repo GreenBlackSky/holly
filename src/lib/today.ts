@@ -18,9 +18,30 @@ import {
 export interface TodayPlan {
   /** the local date it was picked for, 'YYYY-MM-DD' */
   date: string;
-  /** points to plan for the day */
+  /** points to plan for the day: when `own`, the number to use; otherwise
+      the estimate (lib/load.ts) as it was when the list was last saved */
   budget: number;
   ids: string[];
+  /** was the budget changed by hand, for this day only? Missing in lists
+      saved while the budget was still a lasting setting. */
+  own?: boolean;
+}
+
+/** As saved in 'budgets/{date}': what a past day's budget was, for its key.
+    'budgets/before' holds the old lasting setting, for the days before. */
+export interface DayBudget {
+  budget: number;
+}
+
+export const BUDGET_BEFORE = 'before';
+
+/** The budget of a past day: its own, or the last one recorded before it,
+    or the old setting; null when nothing is known. */
+export function budgetOn(budgets: Record<string, number>, date: string): number | null {
+  const known = Object.keys(budgets)
+    .filter((key) => key !== BUDGET_BEFORE && key <= date)
+    .sort();
+  return budgets[known[known.length - 1] ?? BUDGET_BEFORE] ?? null;
 }
 
 export const DEFAULT_BUDGET = 6;

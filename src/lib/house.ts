@@ -1,5 +1,5 @@
 import { DAY_MS, doneList, pointsOf, type GroupStatusName, type Task } from './tasks';
-import { startOfDay } from './today';
+import { dayKey, startOfDay } from './today';
 
 /* The house's own touches: which day it is in the house, the lamps lit in
    its rooms, the keys earned, and when the sealed letter comes. Pure
@@ -40,8 +40,9 @@ export function countLamps(statuses: GroupStatusName[]): Lamps {
   };
 }
 
-/** A key for every day on which the steps done reached the day's budget. */
-export function keysEarned(tasks: Task[], budget: number): number {
+/** A key for every day on which the steps done reached that day's budget
+    (`budgetOf` a date, 'YYYY-MM-DD'). */
+export function keysEarned(tasks: Task[], budgetOf: (date: string) => number): number {
   const perDay = new Map<number, number>();
   for (const task of tasks) {
     for (const time of doneList(task)) {
@@ -49,7 +50,7 @@ export function keysEarned(tasks: Task[], budget: number): number {
       perDay.set(day, (perDay.get(day) ?? 0) + pointsOf(task));
     }
   }
-  return [...perDay.values()].filter((steps) => steps >= budget).length;
+  return [...perDay].filter(([day, steps]) => steps >= budgetOf(dayKey(day))).length;
 }
 
 /** The fewest rooms for the sealed letter to mean something. */

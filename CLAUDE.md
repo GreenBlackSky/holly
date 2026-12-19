@@ -91,7 +91,13 @@ features: [{id, type: 'window'|'door', x1, y1, x2, y2}], updated}` —
   walls. A room's `type` and `furniture` (piece ids) are optional; unknown
   ids are ignored. Furniture positions are never saved: they are fitted
   into the room each time it is drawn (`lib/plan/furniture.ts`).
-- `today/current`: `{date: 'YYYY-MM-DD', budget, ids}`.
+- `today/current`: `{date: 'YYYY-MM-DD', budget, ids, own?}`. `own: true`
+  means the budget was changed by hand for that day; otherwise the day goes
+  by the estimate (`lib/load.ts`), whatever `budget` says. A list without
+  `own` is from when the budget was a lasting setting (`leaveOldBudget`).
+- `budgets/{date}`: `{budget}` — a past day's budget, recorded when the next
+  day's list starts, so its key never changes; `budgets/before` is the old
+  lasting setting, for the days before. Optional: old backups have none.
 - `meta/categories`: `{items: [{id, name}]}` (missing → the defaults).
 - UI choices (tab, room, category, hide never-done, show furniture, the
   day the draft was ended with "Enough for today") are per device in
@@ -157,6 +163,13 @@ npm run icons      PNG icons from public/icon.svg
   `redraft`, `endDraft`, `resumeDraft`, `draftForMe`, which runs
   `pickToday`). A card is `components/DraftCard.svelte`, its drawing
   `lib/plan/card.ts`, its kind symbol `lib/kinds.ts`.
+- The load: `lib/load.ts` (pure) — steps a day the house needs (`loadOf`:
+  steps over days between), the day's budget made from it
+  (`suggestedSteps`), the split by room or kind (`loadGroups`), and the
+  real pace it is judged against (`pace`, `judgeLoad`). Shown by
+  `components/StepsNeeded.svelte` (The ledger), `LoadNote.svelte` (All
+  tasks), and in text on Kinds and The estate. It counts every task, also
+  never-done ones that are hidden.
 - Default tasks: `lib/default-tasks.ts` (pure) lists them by room kind,
   furniture, windows and doors, and for the whole home;
   `components/DefaultTasksSheet.svelte` (overlay `defaults`, opened from
@@ -166,7 +179,7 @@ Tests: `tests/smoke.spec.ts` with made-up data in `tests/sample-backup.json`
 (not real data). `tests/helpers.ts` taps like a phone.
 `tests/furniture.spec.ts` tests the fitting and guessing as plain functions,
 `tests/today.spec.ts` the dealing (with a seeded random),
-`tests/default-tasks.spec.ts` the default tasks, `tests/house.spec.ts` when
+`tests/default-tasks.spec.ts` the default tasks, `tests/load.spec.ts` the load, `tests/house.spec.ts` when
 the sealed letter comes.
 
 ## Google backend: Firebase (Hosting, sign-in and sync)

@@ -1,6 +1,6 @@
 <!--
   The ledger: six headline numbers (steps, on time, overdue, lamps lit,
-  keys), steps per week, a calendar of cleaning days, rooms × kinds of work,
+  keys), the steps a day the house needs, steps per week, a calendar of cleaning days, rooms × kinds of work,
   steps by kind, the tasks most often late — and, at the bottom, saving and
   restoring a backup.
 -->
@@ -8,9 +8,9 @@
   import AccountCard from '../components/AccountCard.svelte';
   import DataCard from '../components/DataCard.svelte';
   import ScreenHeader from '../components/ScreenHeader.svelte';
-  import { keysEarned } from '../lib/house';
+  import StepsNeeded from '../components/StepsNeeded.svelte';
   import { plural } from '../lib/text';
-  import { app, lamps, roomName, rooms, todayBudget, visibleTasks } from '../lib/state.svelte';
+  import { app, keys, lamps, roomName, rooms, visibleTasks } from '../lib/state.svelte';
   import {
     axisFor,
     CHART_WEEKS,
@@ -27,7 +27,7 @@
 
   const numbers = $derived(summary(app.tasks, visibleTasks(), app.now));
   const lampCount = $derived(lamps());
-  const keys = $derived(keysEarned(app.tasks, todayBudget()));
+  const keyCount = $derived(keys());
   const delta = $derived(numbers.thisWeek - numbers.lastWeek);
   const deltaText = $derived.by(() => {
     if (delta === 0) {
@@ -129,10 +129,12 @@
   </div>
   <div class="kpi" data-keys>
     <div class="kl">Keys</div>
-    <div class="kv num" style="color:var(--accent)">{keys}</div>
-    <div class="kd num">{plural(keys, 'day')} with all {todayBudget()} steps walked</div>
+    <div class="kv num" style="color:var(--accent)">{keyCount}</div>
+    <div class="kd num">{plural(keyCount, 'day')} with all the steps walked</div>
   </div>
 </div>
+
+<StepsNeeded />
 
 <div class="section-title">
   <h2>Steps per week</h2>

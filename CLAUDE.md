@@ -10,7 +10,7 @@ The look ("Lamplit"): a cared-for house at night, always dark. Midnight
 navy (`--bg` #121A2B) with one lamp-gold accent (`--accent` #E2B05A);
 Cormorant Garamond headings over Figtree; the floor plan on blueprint
 paper (`.blueprint`, `--plan`) with typewritten capitals (Courier Prime);
-handwritten notes from the staff (Caveat) on cream paper (`--paper`).
+a rare handwritten letter (Caveat) on cream paper (`--paper`).
 Rooms are lit like lamps: lit (on track), burning low (due soon), needs
 care (overdue), dark (never done). The wording is a quiet manor: "steps"
 for points, Redraft for Shuffle, a day counter. The inspiration is a
@@ -99,7 +99,7 @@ features: [{id, type: 'window'|'door', x1, y1, x2, y2}], updated}` —
   there is).
 - The hand of cards dealt while drafting the day is never saved: only the
   cards taken, in `today/current.ids`.
-- The day counter, lamps, keys and staff notes (`lib/house.ts`) are
+- The day counter, lamps, keys and sealed letter (`lib/house.ts`) are
   computed from the tasks; they add nothing to the saved format.
 
 ## Project notes
@@ -148,9 +148,8 @@ npm run icons      PNG icons from public/icon.svg
   the pieces. The plan editor's Room… button and + Room open
   `components/RoomSheet.svelte`.
 - `lib/house.ts` — the house's own touches, pure functions: `dayNumber`,
-  `countLamps`, `keysEarned`, `staffNote` (which note shows on Draft the
-  day, and when the sealed letter does). `components/StaffNote.svelte`
-  draws it.
+  `countLamps`, `keysEarned`, `letterArrives` (when the sealed letter shows
+  on Draft the day). `components/SealedLetter.svelte` draws it.
 - Drafting the day: each morning `ensureToday` saves only what is placed
   for you (`placedForYou`); `dealHand` (`lib/today.ts`, pure) deals up to
   three cards that fit the steps left; `state.svelte.ts` keeps the table
@@ -167,7 +166,8 @@ Tests: `tests/smoke.spec.ts` with made-up data in `tests/sample-backup.json`
 (not real data). `tests/helpers.ts` taps like a phone.
 `tests/furniture.spec.ts` tests the fitting and guessing as plain functions,
 `tests/today.spec.ts` the dealing (with a seeded random),
-`tests/default-tasks.spec.ts` the default tasks.
+`tests/default-tasks.spec.ts` the default tasks, `tests/house.spec.ts` when
+the sealed letter comes.
 
 ## Google backend: Firebase (Hosting, sign-in and sync)
 

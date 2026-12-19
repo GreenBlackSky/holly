@@ -1,6 +1,6 @@
 /* Holly's one stylesheet. The look ("Lamplit"): a house at night in
    midnight navy, warm lamp gold for what is cared for, the floor plan drawn
-   as a blueprint, and handwritten notes from the staff on cream paper.
+   as a blueprint, and a rare handwritten letter on cream paper.
    Always dark for now (a light mode is on the roadmap). Colours only through
    the tokens at the top; never hard-code a colour in a component. */
 
@@ -56,7 +56,7 @@ img {
   --lamp-low: rgba(242, 198, 109, 0.17);
   --lamp-lit: rgba(242, 198, 109, 0.4);
   --care: rgba(239, 127, 112, 0.45);
-  /* notes from the staff, on cream paper */
+  /* the sealed letter, on cream paper */
   --paper: #f3e7c9;
   --paper-ink: #3a2e1e;
   --paper-ink-2: #7a6548;
@@ -1400,32 +1400,27 @@ select:focus {
   font-style: italic;
   font-size: 16px;
 }
-/* a note from the staff: cream paper, handwriting, slightly askew */
-.note {
+/* the sealed letter, for a rare day: cream paper, handwriting, slightly askew */
+.letter {
+  position: relative;
   background: var(--paper);
   color: var(--paper-ink);
   font-family: var(--hand);
   font-size: 20px;
   line-height: 1.15;
-  padding: 10px 14px 9px;
+  padding: 26px 14px 9px;
   margin: 2px 2px 14px;
   border-radius: 2px;
-  transform: rotate(-0.8deg);
+  transform: rotate(0.6deg);
 }
-.note .by {
+.letter .by {
   display: block;
   text-align: right;
   color: var(--paper-ink-2);
   font-size: 17px;
   margin-top: 2px;
 }
-/* the sealed letter, for a rare day */
-.note.letter {
-  position: relative;
-  transform: rotate(0.6deg);
-  padding-top: 26px;
-}
-.note.letter .no {
+.letter .no {
   position: absolute;
   top: 7px;
   left: 14px;
@@ -1434,7 +1429,7 @@ select:focus {
   letter-spacing: 0.12em;
   color: var(--paper-ink-2);
 }
-.note.letter .wax {
+.letter .wax {
   position: absolute;
   top: -9px;
   right: 16px;

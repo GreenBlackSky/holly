@@ -247,15 +247,12 @@ test('a backup made under the old name restores', async ({ page }) => {
   await expectNoErrors(errors);
 });
 
-test('the house: a staff note, the day counter, lamps on the estate', async ({ page }) => {
+test('the house: the day counter, lamps on the estate', async ({ page }) => {
   const errors = await openFresh(page);
   await tap(page, '#tab-today');
-  await expect(page.locator('[data-note]')).toContainText('Welcome to the house');
   await expect(page.locator('.kicker')).toHaveText('DAY 1');
 
   await openWith(page, SAMPLE);
-  await tap(page, '#tab-today');
-  await expect(page.locator('[data-note] .by')).toContainText('— the');
   await tap(page, '#tab-rooms');
   await expect(page.locator('main .head .sub')).toContainText(/Lamps lit in \d+ of \d+ rooms/);
   await tap(page, '#tab-stats');

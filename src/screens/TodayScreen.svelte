@@ -1,17 +1,17 @@
 <!--
-  Draft the day: a note from the staff, a progress bar, and — while the day
-  is being drafted — a hand of three cards to take from (any of them), with
-  Redraft, Enough for today and Draft for me. Below, the day's list so far,
-  and a button to add a particular task by hand.
+  Draft the day: a progress bar and — while the day is being drafted — a
+  hand of three cards to take from (any of them), with Redraft, Enough for
+  today and Draft for me. Below, the day's list so far, and a button to add
+  a particular task by hand. On a rare day, a sealed letter on top.
 -->
 <script lang="ts">
   import DraftCard from '../components/DraftCard.svelte';
   import ScreenHeader from '../components/ScreenHeader.svelte';
-  import StaffNote from '../components/StaffNote.svelte';
+  import SealedLetter from '../components/SealedLetter.svelte';
   import TaskRows from '../components/TaskRows.svelte';
   import { tick } from 'svelte';
   import { account, initial, signIn } from '../lib/account.svelte';
-  import { dayNumber, staffNote } from '../lib/house';
+  import { dayNumber, letterArrives } from '../lib/house';
   import {
     app,
     askBudget,
@@ -26,17 +26,14 @@
     saveUi,
     lamps,
     pointsSum,
-    roomName,
     tableCards,
     takeCard,
     taskById,
     todayBudget,
     todayIds,
     ui,
-    visibleTasks,
-    WHOLE_HOME,
   } from '../lib/state.svelte';
-  import { sortByUrgency, statusFor, type Task } from '../lib/tasks';
+  import { type Task } from '../lib/tasks';
   import { doneToday } from '../lib/today';
 
   const items = $derived(
@@ -88,26 +85,8 @@
     document.querySelector('[data-account]')?.scrollIntoView({ block: 'center' });
   }
 
-  /** the room of the most overdue task, for the morning note */
-  const waitingRoom = $derived.by(() => {
-    const worst = sortByUrgency(visibleTasks(), app.now)[0];
-    if (!worst || statusFor(worst, app.now) !== 'late') {
-      return null;
-    }
-    return worst.room === WHOLE_HOME.id ? 'The whole house' : roomName(worst.room);
-  });
-
-  const note = $derived(
-    staffNote({
-      day,
-      hasTasks: app.tasks.length > 0,
-      todayCount: items.length,
-      leftCount: left.length,
-      doneSinceMidnight: doneSinceMidnight.length > 0,
-      waitingRoom,
-      lamps: lamps(),
-      drafting,
-    }),
+  const showLetter = $derived(
+    letterArrives(lamps(), !drafting && items.length > 0 && left.length === 0),
   );
 </script>
 
@@ -134,7 +113,7 @@
   {/snippet}
 </ScreenHeader>
 
-{#if app.loaded}<StaffNote {note} {day} />{/if}
+{#if app.loaded && showLetter}<SealedLetter {day} />{/if}
 
 {#if drafting}
   <div class="prog">

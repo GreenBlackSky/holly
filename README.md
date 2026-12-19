@@ -4,7 +4,7 @@ Recurring cleaning tasks on a floor plan of the house. Each task repeats
 every so many days, weeks or months. On the estate, a blueprint of your
 home, each room is lit like a lamp while its tasks are in hand, and glows
 red when something is overdue. Each morning it drafts a handful of tasks to
-fill a daily budget of steps, and the staff leave you a note.
+fill a daily budget of steps.
 
 It began as a single-file claude.ai artifact called Home Rounds and was
 ported to TypeScript and Svelte. Data and backups from Home Rounds carry
@@ -71,12 +71,12 @@ src/
   app.css              the one stylesheet (colours as tokens; always dark)
   screens/             one file per tab: Today, List, Categories, Rooms, Stats
   components/          pieces of screens: task rows, the task form, the plan
-                       editor, the staff note, the question box, the toast,
+                       editor, the sealed letter, the question box, the toast,
                        the backup card
   lib/
     tasks.ts           task maths: how often, when due, how late
     today.ts           drafting today's list to fill the budget of steps
-    house.ts           the day counter, lamps, keys and the staff's notes
+    house.ts           the day counter, lamps, keys and the sealed letter
     stats.ts           the numbers behind Stats
     state.svelte.ts    everything on screen, kept live from the database,
                        and every action that changes it

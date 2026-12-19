@@ -23,6 +23,8 @@ when time is up (the screen may be off on the phone).
 
 ## Changed since the port
 
+- The daily note from the staff on Draft the day is gone (2026-12-19): it
+  took space and said little. The sealed letter still comes on its rare day.
 - Drafting the day (2026-12-18): the day is drafted a card at a time
   instead of picked at once. Each morning the list starts with only what
   is placed for you (done today already, free tasks that are due); the

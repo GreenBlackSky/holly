@@ -1,8 +1,9 @@
 <!--
   Draft the day: a progress bar and — while the day is being drafted — a
   hand of three cards to take from (any of them), with Redraft, Enough for
-  today and Draft for me. Below, the day's list so far, and a button to add
-  a particular task by hand. On a rare day, a sealed letter on top.
+  today and Draft for me. Below, the day's list so far (a particular task is
+  added with the + on its row in the other tabs). On a rare day, a sealed
+  letter on top.
 -->
 <script lang="ts">
   import DraftCard from '../components/DraftCard.svelte';
@@ -67,7 +68,12 @@
     if (!app.loaded) {
       return 'Loading…';
     }
-    return drafting ? 'Take a card to start the day.' : 'Nothing on the list today. Add a task.';
+    if (!app.tasks.length) {
+      return 'No tasks yet. Add your first one in List.';
+    }
+    return drafting
+      ? 'Take a card to start the day.'
+      : 'Nothing on the list today. Tap + on a task in List, Kinds or Estate to add it.';
   });
   const draftedShare = $derived(Math.min(100, budget ? (planned / budget) * 100 : 0));
 
@@ -147,11 +153,8 @@
 {/if}
 <TaskRows list={items} today {emptyText} />
 
-<div class="actions" style="margin-top:12px">
-  {#if canDraftMore}
+{#if canDraftMore}
+  <div class="actions" style="margin-top:12px">
     <button class="btn" data-draft-more onclick={resumeDraft}>Draft more</button>
-  {/if}
-  <button class="btn" data-addtoday onclick={() => (ui.overlay = { kind: 'picker' })}
-    >+ Add task</button
-  >
-</div>
+  </div>
+{/if}

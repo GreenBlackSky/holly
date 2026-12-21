@@ -1,7 +1,7 @@
 <!--
   Holly: one tab's screen at a time, the tab bar at the bottom, and
-  whatever covers the page (a task form, the today picker, the plan editor,
-  a question box, a toast). Which tab shows is just ui.tab — changing it
+  whatever covers the page (a task form, the plan editor, a question
+  box, a toast). Which tab shows is just ui.tab — changing it
   re-draws this file.
 -->
 <script lang="ts">
@@ -10,7 +10,6 @@
   import PlanEditor from './components/PlanEditor.svelte';
   import TaskSheet from './components/TaskSheet.svelte';
   import Toast from './components/Toast.svelte';
-  import TodayPicker from './components/TodayPicker.svelte';
   import { ensureToday, saveUi, ui, type Tab } from './lib/state.svelte';
   import { dialogState } from './lib/ui/dialog.svelte';
   import CategoriesScreen from './screens/CategoriesScreen.svelte';
@@ -40,7 +39,7 @@
       label: 'Estate',
       icon: '<path d="M3 4h18v16H3z"/><path d="M11 4v7H3M11 15v5M15 11h6"/>',
     },
-    { id: 'stats', label: 'Stats', icon: '<path d="M5 20V11M12 20V5M19 20v-6"/>' },
+    { id: 'stats', label: 'Ledger', icon: '<path d="M5 20V11M12 20V5M19 20v-6"/>' },
   ];
 
   /* on a new day (or once the data is in), pick today's list */
@@ -109,8 +108,6 @@
 <div hidden={dialogState.current !== null}>
   {#if ui.overlay?.kind === 'task'}
     {#key ui.overlay.id}<TaskSheet id={ui.overlay.id} />{/key}
-  {:else if ui.overlay?.kind === 'picker'}
-    <TodayPicker />
   {:else if ui.overlay?.kind === 'editor'}
     <PlanEditor />
   {:else if ui.overlay?.kind === 'defaults'}

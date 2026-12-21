@@ -1,10 +1,20 @@
 <!--
   A list of tasks, most urgent first. Each row: a coloured stripe for its
   status, the name and effort points, where/what/how often, when it is due,
-  and the round tick button. Tapping the row opens the task.
+  a button that puts it on today's list (+) or takes it off (×), and the
+  round tick button. Tapping the row opens the task.
 -->
 <script lang="ts">
-  import { app, categoryName, markDone, removeFromToday, roomName, ui } from '../lib/state.svelte';
+  import {
+    addToToday,
+    app,
+    categoryName,
+    markDone,
+    removeFromToday,
+    roomName,
+    todayIds,
+    ui,
+  } from '../lib/state.svelte';
   import {
     dueText,
     frequencyLabel,
@@ -13,7 +23,7 @@
     statusFor,
     type Task,
   } from '../lib/tasks';
-  import { doneToday } from '../lib/today';
+  import { dayKey, doneToday } from '../lib/today';
 
   const {
     list,
@@ -31,6 +41,9 @@
   } = $props();
 
   const rows = $derived(sortByUrgency(list, app.now));
+  /* outside Today, rows can be put on the day's list, once that list is in */
+  const canAdd = $derived(!today && app.today?.date === dayKey(app.now));
+  const inToday = $derived(new Set(todayIds()));
   /* ticks shown right away, before the save comes back */
   const ticked = $state<Record<string, boolean>>({});
 
@@ -60,19 +73,30 @@
 <div class="list">
   {#each rows as task (task.id)}
     {@const done = today && doneToday(task, app.now)}
+    {@const onToday = canAdd && inToday.has(task.id) && !doneToday(task, app.now)}
     <div class="task s-{statusFor(task, app.now)}" class:is-done={done}>
       <span class="stripe" aria-hidden="true"></span>
       <button class="t-main" data-open={task.id} onclick={() => open(task)}>
         <span class="t-name">{task.name}<span class="pts num">{pointsOf(task)}</span></span>
         <span class="t-meta">{meta(task)}</span>
-        <span class="t-due">{dueText(task, app.now)}</span>
+        <span class="t-due"
+          >{dueText(task, app.now)}<span class="on-today">{onToday ? ' · on today' : ''}</span
+          ></span
+        >
       </button>
-      {#if today}
+      {#if today || onToday}
         <button
           class="rm"
           data-untoday={task.id}
           aria-label="Remove {task.name} from today"
           onclick={() => removeFromToday(task.id)}>×</button
+        >
+      {:else if canAdd && !doneToday(task, app.now)}
+        <button
+          class="rm add"
+          data-totoday={task.id}
+          aria-label="Add {task.name} to today"
+          onclick={() => addToToday(task.id)}>+</button
         >
       {/if}
       <button

@@ -23,6 +23,11 @@ when time is up (the screen may be off on the phone).
 
 ## Changed since the port
 
+- Adding to the day from any list (2026-12-21): each task in All tasks, Kinds
+  of work and The estate has a + that puts it on today's list; once there,
+  the row says so and the button is an x that takes it off again. It
+  replaces "+ Add task" on Draft the day, whose one long list could not be
+  filtered. The Stats tab is now labelled Ledger, like its screen.
 - Steps the house needs (2026-12-19): the steps a day the list asks for are
   worked out from the tasks (steps over days between, added up), and the day
   is drafted by that, plus about 10% spare and never less than the biggest

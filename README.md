@@ -25,7 +25,7 @@ npm run dev        a local server with instant reload
 
 Signed out, your data lives in the browser you use the app in, so data on
 the computer and on the phone are separate. **Sign in with Google** on
-**Stats (The ledger) → Account** to keep the house in your account instead
+**Ledger (The ledger) → Account** to keep the house in your account instead
 and see the same tasks on every device; what this browser already holds is
 added to the account. Backups still work either way: **Your data → Save
 backup**, then **Restore backup…**. The file exported from the original
@@ -69,7 +69,7 @@ src/
   main.ts              starts the app
   App.svelte           one tab at a time, the tab bar, and what covers the page
   app.css              the one stylesheet (colours as tokens; always dark)
-  screens/             one file per tab: Today, List, Categories, Rooms, Stats
+  screens/             one file per tab: Today, List, Categories, Rooms, Stats (Ledger)
   components/          pieces of screens: task rows, the task form, the plan
                        editor, the sealed letter, the question box, the toast,
                        the backup card
@@ -77,7 +77,7 @@ src/
     tasks.ts           task maths: how often, when due, how late
     today.ts           drafting today's list to fill the budget of steps
     house.ts           the day counter, lamps, keys and the sealed letter
-    stats.ts           the numbers behind Stats
+    stats.ts           the numbers behind the Ledger tab
     state.svelte.ts    everything on screen, kept live from the database,
                        and every action that changes it
     plan/              floor plan: geometry, drawing (SVG), editing

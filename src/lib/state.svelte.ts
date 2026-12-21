@@ -35,7 +35,7 @@ export interface Category {
 export interface RoomInfo {
   id: string;
   name: string;
-  /** up to 4 letters, for the narrow column headers on Stats */
+  /** up to 4 letters, for the narrow column headers on The ledger */
   short: string;
 }
 
@@ -58,7 +58,6 @@ export type Tab = 'today' | 'list' | 'cats' | 'rooms' | 'stats';
 /** What covers the page, if anything (forms take over the page instead of floating). */
 export type Overlay =
   | { kind: 'task'; id: string | null }
-  | { kind: 'picker' }
   | { kind: 'editor' }
   /** the default tasks for a room, or for the whole home */
   | { kind: 'defaults'; room: string }

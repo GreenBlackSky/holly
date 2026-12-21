@@ -3,7 +3,7 @@
 Recurring cleaning tasks on a floor plan of the house, with a daily budget
 of steps. Tabs (code ids in brackets): Today "Draft the day" (`today`),
 List "All tasks" (`list`), Kinds "Kinds of work" (`cats`), Estate "The
-estate" (`rooms`), Stats "The ledger" (`stats`). Dev server port 5181, test
+estate" (`rooms`), Ledger "The ledger" (`stats`). Dev server port 5181, test
 preview port 4181.
 
 The look ("Lamplit"): a cared-for house at night, always dark. Midnight
@@ -132,7 +132,7 @@ npm run icons      PNG icons from public/icon.svg
 ## Shape of the app
 
 - `App.svelte` shows one tab (`ui.tab`) and whatever covers the page
-  (`ui.overlay`: the task form, the today picker or the plan editor; plus
+  (`ui.overlay`: the task form or the plan editor; plus
   the question box and the toast). Forms take over the page instead of
   floating, and the page underneath is hidden — on a phone a floating form
   drifts when the keyboard opens.

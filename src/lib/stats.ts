@@ -10,7 +10,7 @@ import {
 } from './tasks';
 import { startOfDay } from './today';
 
-/* The numbers behind the Stats tab. Pure functions of the tasks and the time. */
+/* The numbers behind the Ledger tab. Pure functions of the tasks and the time. */
 
 const HOUR_MS = 3_600_000;
 /** A repeat counts as on time if done within 10% of its interval, plus 6 hours. */

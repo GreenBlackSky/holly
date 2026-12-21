@@ -252,6 +252,15 @@ button {
   padding: 6px 8px;
   cursor: pointer;
 }
+.task .rm {
+  min-width: 44px;
+  min-height: 44px;
+}
+/* a row's + (put on today's list), and the note once it is there */
+.rm.add,
+.on-today {
+  color: var(--accent);
+}
 .filters {
   display: flex;
   gap: 8px;

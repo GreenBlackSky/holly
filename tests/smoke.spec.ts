@@ -174,6 +174,39 @@ test('drafting the day: take any cards, redraft, stop, draft more', async ({ pag
   await expectNoErrors(errors);
 });
 
+test('a task goes on today from the list, the kinds and the estate, and off again', async ({
+  page,
+}) => {
+  const errors = await openWith(page, SAMPLE);
+  const ids = async () => ((await saved(page)).today as { current: { ids: string[] } }).current.ids;
+  await tap(page, '#tab-today');
+  await expect(page.locator('main [data-totoday]')).toHaveCount(0);
+
+  for (const tab of ['list', 'cats', 'rooms']) {
+    await tap(page, `#tab-${tab}`);
+    if (tab === 'cats') {
+      /* the kind open at first has only free tasks, all on today already */
+      await tap(page, '.tile:has-text("Floors")');
+    }
+    const id = (await page.locator('main [data-totoday]').first().getAttribute('data-totoday'))!;
+    expect(await ids()).not.toContain(id);
+    await tap(page, `[data-totoday="${id}"]`);
+    expect(await ids()).toContain(id);
+    const row = page.locator('main .task', { has: page.locator(`[data-open="${id}"]`) });
+    await expect(row).toContainText('on today');
+    await expect(row.locator('[data-totoday]')).toHaveCount(0);
+
+    await tap(page, '#tab-today');
+    await expect(page.locator(`main .task [data-open="${id}"]`)).toBeVisible();
+
+    await tap(page, `#tab-${tab}`);
+    await tap(page, `[data-untoday="${id}"]`);
+    expect(await ids()).not.toContain(id);
+    await expect(row.locator('[data-totoday]')).toBeVisible();
+  }
+  await expectNoErrors(errors);
+});
+
 test('categories: add, rename, delete', async ({ page }) => {
   const errors = await openFresh(page);
   await tap(page, '#tab-cats');
